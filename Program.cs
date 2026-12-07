@@ -1,5 +1,13 @@
 var builder = WebApplication.CreateBuilder(args);
 
+// Bağlantı dizesi appsettings.json'da DEĞİL, "dotnet user-secrets" içinde tutulur.
+// Development ortamında CreateBuilder, user-secrets'ı otomatik olarak Configuration'a ekler.
+// Dize bulunamazsa uygulama sessizce yanlış veritabanına bağlanmak yerine hemen hata verir (fail-fast).
+// Not: Bu değişken Faz 2'de ApplicationDbContext kaydı için kullanılacak.
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+    ?? throw new InvalidOperationException(
+        "'DefaultConnection' bulunamadı. Ayarlamak için: dotnet user-secrets set \"ConnectionStrings:DefaultConnection\" \"<bağlantı dizesi>\"");
+
 // Add services to the container.
 builder.Services.AddControllersWithViews();
 
