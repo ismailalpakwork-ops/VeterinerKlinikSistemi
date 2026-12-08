@@ -1,0 +1,52 @@
+using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
+
+namespace VeterinerKlinikSistemi.Models.Entities;
+
+public class Veterinarian
+{
+    public int Id { get; set; }
+
+    [Required(ErrorMessage = "Ad soyad zorunludur.")]
+    [StringLength(100, MinimumLength = 2, ErrorMessage = "Ad soyad 2-100 karakter olmalıdır.")]
+    [Display(Name = "Ad Soyad")]
+    public string FullName { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Uzmanlık alanı zorunludur.")]
+    [StringLength(100, ErrorMessage = "Uzmanlık alanı en fazla 100 karakter olabilir.")]
+    [Display(Name = "Uzmanlık")]
+    public string Specialization { get; set; } = string.Empty;
+
+    [Phone(ErrorMessage = "Geçerli bir telefon numarası giriniz.")]
+    [StringLength(20)]
+    [Display(Name = "Telefon")]
+    public string? Phone { get; set; }
+
+    [EmailAddress(ErrorMessage = "Geçerli bir e-posta adresi giriniz.")]
+    [StringLength(100)]
+    [Display(Name = "E-posta")]
+    public string? Email { get; set; }
+
+    [Display(Name = "Aktif mi?")]
+    public bool IsActive { get; set; } = true;
+
+    [Range(1, int.MaxValue, ErrorMessage = "Klinik seçiniz.")]
+    [Display(Name = "Klinik")]
+    public int ClinicId { get; set; }
+
+    [ValidateNever]
+    public Clinic? Clinic { get; set; }
+
+    /// <summary>
+    /// Veterinerin "Veteriner" rolündeki giriş hesabı (opsiyonel).
+    /// Veteriner panelinde yalnızca kendi randevularını görmesi bu alanla sağlanır.
+    /// </summary>
+    [ValidateNever]
+    public string? UserId { get; set; }
+
+    [ValidateNever]
+    public ApplicationUser? User { get; set; }
+
+    public ICollection<VetAvailability> Availabilities { get; set; } = new List<VetAvailability>();
+    public ICollection<Appointment> Appointments { get; set; } = new List<Appointment>();
+}
