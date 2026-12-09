@@ -1,0 +1,30 @@
+@using System.Security.Claims
+
+<ul class="navbar-nav">
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        var rol = User.IsInRole(AppRoles.Admin) ? "Admin"
+                : User.IsInRole(AppRoles.Veteriner) ? "Veteriner"
+                : "Üye";
+        <li class="nav-item d-flex align-items-center me-2">
+            <span class="navbar-text small">
+                @User.FindFirstValue(ClaimTypes.Name)
+                <span class="badge text-bg-secondary ms-1">@rol</span>
+            </span>
+        </li>
+        <li class="nav-item">
+            <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
+                <button type="submit" class="btn btn-outline-danger btn-sm mt-1">Çıkış Yap</button>
+            </form>
+        </li>
+    }
+    else
+    {
+        <li class="nav-item">
+            <a class="nav-link text-dark" asp-controller="Account" asp-action="Login">Giriş Yap</a>
+        </li>
+        <li class="nav-item">
+            <a class="btn btn-primary btn-sm mt-1 ms-sm-2" asp-controller="Account" asp-action="Register">Üye Ol</a>
+        </li>
+    }
+</ul>
