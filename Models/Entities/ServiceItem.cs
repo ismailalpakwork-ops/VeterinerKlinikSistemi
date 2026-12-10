@@ -24,7 +24,7 @@ public class ServiceItem
     [Display(Name = "Süre (dk)")]
     public int DurationMinutes { get; set; } = 30;
 
-    [Range(typeof(decimal), "0", "100000", ErrorMessage = "Ücret 0 ile 100.000 arasında olmalıdır.")]
+    [Range(typeof(decimal), "0", "100000", ParseLimitsInInvariantCulture = true, ErrorMessage = "Ücret 0 ile 100.000 arasında olmalıdır.")]
     [DataType(DataType.Currency)]
     [Display(Name = "Ücret (₺)")]
     public decimal Price { get; set; }

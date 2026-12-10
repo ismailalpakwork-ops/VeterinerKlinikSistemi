@@ -29,7 +29,7 @@ public class Pet : IValidatableObject
     [Display(Name = "Doğum Tarihi")]
     public DateOnly? BirthDate { get; set; }
 
-    [Range(typeof(decimal), "0.01", "999.99", ErrorMessage = "Kilo 0,01-999,99 kg arasında olmalıdır.")]
+    [Range(typeof(decimal), "0.01", "999.99", ParseLimitsInInvariantCulture = true, ErrorMessage = "Kilo 0,01-999,99 kg arasında olmalıdır.")]
     [Display(Name = "Kilo (kg)")]
     public decimal? WeightKg { get; set; }
 
