@@ -1,0 +1,92 @@
+@model DashboardViewModel
+@{
+    ViewData["Title"] = "Yönetim Paneli";
+}
+
+<h1 class="h3 mb-3">Yönetim Paneli</h1>
+
+<div class="row g-3 mb-4">
+    @{
+        var cards = new[]
+        {
+            (Title: "Klinik", Total: Model.ClinicCount, Active: Model.ActiveClinicCount, Controller: "Clinics", Color: "primary"),
+            (Title: "Hizmet", Total: Model.ServiceCount, Active: Model.ActiveServiceCount, Controller: "ServiceItems", Color: "info"),
+            (Title: "Veteriner Hekim", Total: Model.VeterinarianCount, Active: Model.ActiveVeterinarianCount, Controller: "Veterinarians", Color: "success"),
+        };
+    }
+    @foreach (var c in cards)
+    {
+        <div class="col-sm-6 col-lg-3">
+            <div class="card stat-card shadow-sm border-0 border-start border-4 border-@c.Color h-100">
+                <div class="card-body">
+                    <div class="text-muted small">@c.Title</div>
+                    <div class="display-6">@c.Total</div>
+                    <div class="small text-muted">@c.Active aktif</div>
+                </div>
+                <div class="card-footer bg-transparent border-0 pt-0">
+                    <a asp-controller="@c.Controller" asp-action="Index" class="small">Yönet →</a>
+                </div>
+            </div>
+        </div>
+    }
+    <div class="col-sm-6 col-lg-3">
+        <div class="card stat-card shadow-sm border-0 border-start border-4 border-warning h-100">
+            <div class="card-body">
+                <div class="text-muted small">Çalışma Aralığı</div>
+                <div class="display-6">@Model.AvailabilityCount</div>
+                <div class="small text-muted">haftalık tanım</div>
+            </div>
+            <div class="card-footer bg-transparent border-0 pt-0">
+                <a asp-controller="Availabilities" asp-action="Index" class="small">Yönet →</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (Model.VeterinariansWithoutSchedule.Count > 0 || Model.VeterinariansWithoutService.Count > 0)
+{
+    <div class="alert alert-warning">
+        <strong>Dikkat:</strong> Aşağıdaki aktif veterinerlerden randevu alınamaz.
+        <ul class="mb-0 mt-1">
+            @if (Model.VeterinariansWithoutSchedule.Count > 0)
+            {
+                <li>Çalışma saati tanımlanmamış: @string.Join(", ", Model.VeterinariansWithoutSchedule)</li>
+            }
+            @if (Model.VeterinariansWithoutService.Count > 0)
+            {
+                <li>Hizmet atanmamış: @string.Join(", ", Model.VeterinariansWithoutService)</li>
+            }
+        </ul>
+    </div>
+}
+
+<div class="card shadow-sm border-0">
+    <div class="card-header bg-white fw-semibold">Bugünkü Randevular (@DateTime.Today.ToString("dd MMMM yyyy, dddd"))</div>
+    @if (Model.TodaysAppointments.Count == 0)
+    {
+        <div class="card-body text-muted">Bugün için randevu yok.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr><th>Saat</th><th>Hayvan</th><th>Sahibi</th><th>Veteriner</th><th>Hizmet</th><th>Durum</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var a in Model.TodaysAppointments)
+                    {
+                        <tr>
+                            <td>@a.StartTime.ToString("HH:mm") - @a.EndTime.ToString("HH:mm")</td>
+                            <td>@a.Pet?.Name <span class="text-muted small">(@a.Pet?.Species)</span></td>
+                            <td>@a.Pet?.Owner?.FullName</td>
+                            <td>@a.Veterinarian?.FullName</td>
+                            <td>@a.ServiceItem?.Name</td>
+                            <td><span class="badge text-bg-light border">@a.Status.GetDisplayName()</span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

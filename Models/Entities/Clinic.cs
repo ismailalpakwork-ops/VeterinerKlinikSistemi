@@ -1,8 +1,9 @@
 using System.ComponentModel.DataAnnotations;
+using VeterinerKlinikSistemi.Models.Validation;
 
 namespace VeterinerKlinikSistemi.Models.Entities;
 
-public class Clinic : IValidatableObject
+public class Clinic
 {
     public int Id { get; set; }
 
@@ -30,6 +31,7 @@ public class Clinic : IValidatableObject
     [Display(Name = "Açılış Saati")]
     public TimeOnly OpeningTime { get; set; } = new(9, 0);
 
+    [TimeAfter(nameof(OpeningTime), ErrorMessage = "Kapanış saati açılış saatinden sonra olmalıdır.")]
     [Display(Name = "Kapanış Saati")]
     public TimeOnly ClosingTime { get; set; } = new(18, 0);
 
@@ -38,14 +40,4 @@ public class Clinic : IValidatableObject
 
     public ICollection<Veterinarian> Veterinarians { get; set; } = new List<Veterinarian>();
     public ICollection<ServiceItem> ServiceItems { get; set; } = new List<ServiceItem>();
-
-    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
-    {
-        if (ClosingTime <= OpeningTime)
-        {
-            yield return new ValidationResult(
-                "Kapanış saati açılış saatinden sonra olmalıdır.",
-                new[] { nameof(ClosingTime) });
-        }
-    }
 }

@@ -26,6 +26,21 @@
                         <li class="nav-item">
                             <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Gizlilik</a>
                         </li>
+                        @if (User.IsInRole(AppRoles.Admin))
+                        {
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle text-dark fw-semibold" href="#" role="button"
+                                   data-bs-toggle="dropdown" aria-expanded="false">⚙️ Yönetim</a>
+                                <ul class="dropdown-menu shadow-sm">
+                                    <li><a class="dropdown-item" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Yönetim Paneli</a></li>
+                                    <li><hr class="dropdown-divider" /></li>
+                                    <li><a class="dropdown-item" asp-area="Admin" asp-controller="Clinics" asp-action="Index">Klinikler</a></li>
+                                    <li><a class="dropdown-item" asp-area="Admin" asp-controller="ServiceItems" asp-action="Index">Hizmetler</a></li>
+                                    <li><a class="dropdown-item" asp-area="Admin" asp-controller="Veterinarians" asp-action="Index">Veteriner Hekimler</a></li>
+                                    <li><a class="dropdown-item" asp-area="Admin" asp-controller="Availabilities" asp-action="Index">Çalışma Saatleri</a></li>
+                                </ul>
+                            </li>
+                        }
                     </ul>
                     <partial name="_LoginPartial" />
                 </div>
@@ -38,6 +53,13 @@
             {
                 <div class="alert alert-success alert-dismissible fade show" role="alert">
                     @basari
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+                </div>
+            }
+            @if (TempData["Error"] is string hata)
+            {
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    @hata
                     <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
                 </div>
             }

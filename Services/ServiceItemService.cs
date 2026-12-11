@@ -28,6 +28,7 @@ public class ServiceItemService : IServiceItemService
         _context.ServiceItems
             .AsNoTracking()
             .Include(s => s.Clinic)
+            .Include(s => s.Veterinarians.OrderBy(v => v.FullName))
             .FirstOrDefaultAsync(s => s.Id == id);
 
     public async Task<ServiceResult<ServiceItem>> CreateAsync(ServiceItem item)
@@ -59,7 +60,9 @@ public class ServiceItemService : IServiceItemService
         if (!_currentUser.IsAdmin)
             return ServiceResult.Forbidden();
 
-        var entity = await _context.ServiceItems.FindAsync(item.Id);
+        var entity = await _context.ServiceItems
+            .Include(s => s.Veterinarians)
+            .FirstOrDefaultAsync(s => s.Id == item.Id);
         if (entity is null)
             return ServiceResult.NotFound("Hizmet bulunamadı.");
 
@@ -75,6 +78,10 @@ public class ServiceItemService : IServiceItemService
         entity.Price = item.Price;
         entity.IsActive = item.IsActive;
         entity.ClinicId = item.ClinicId;
+
+        // Hizmet başka bir kliniğe taşındıysa eski kliniğin veterinerleriyle eşleştirmesi kaldırılır.
+        foreach (var vet in entity.Veterinarians.Where(v => v.ClinicId != entity.ClinicId).ToList())
+            entity.Veterinarians.Remove(vet);
 
         await _context.SaveChangesAsync();
         return ServiceResult.Success();

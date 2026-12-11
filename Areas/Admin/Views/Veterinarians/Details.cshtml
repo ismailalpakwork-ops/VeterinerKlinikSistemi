@@ -1,0 +1,90 @@
+@model Veterinarian
+@{
+    ViewData["Title"] = Model.FullName;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h1 class="h3 mb-0">@Model.FullName <partial name="_ActiveBadge" model="Model.IsActive" /></h1>
+        <div class="text-muted">@Model.Specialization · @Model.Clinic?.Name</div>
+    </div>
+    <div class="btn-group">
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">Düzenle</a>
+        <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-outline-danger">Sil</a>
+        <a asp-action="Index" class="btn btn-outline-secondary">Listeye Dön</a>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-body">
+                <dl class="mb-0">
+                    <dt>@Html.DisplayNameFor(m => m.Phone)</dt>
+                    <dd>@(Model.Phone ?? "-")</dd>
+                    <dt>@Html.DisplayNameFor(m => m.Email)</dt>
+                    <dd>@(Model.Email ?? "-")</dd>
+                    <dt>Klinik</dt>
+                    <dd><a asp-controller="Clinics" asp-action="Details" asp-route-id="@Model.ClinicId">@Model.Clinic?.Name</a>
+                        <span class="small text-muted">(@Model.Clinic?.OpeningTime.ToString("HH:mm") - @Model.Clinic?.ClosingTime.ToString("HH:mm"))</span></dd>
+                    <dt>Giriş Hesabı</dt>
+                    <dd class="mb-0">
+                        @if (Model.User is not null)
+                        {
+                            <span>🔑 @Model.User.Email</span>
+                        }
+                        else
+                        {
+                            <span class="text-muted">Bağlı değil — veteriner paneline giriş yapamaz.</span>
+                        }
+                    </dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <span class="fw-semibold">Verebildiği Hizmetler (@Model.ServiceItems.Count)</span>
+                <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-primary">Değiştir</a>
+            </div>
+            <ul class="list-group list-group-flush">
+                @foreach (var s in Model.ServiceItems)
+                {
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>@s.Name</span>
+                        <span class="small text-muted">@s.DurationMinutes dk</span>
+                    </li>
+                }
+                @if (Model.ServiceItems.Count == 0)
+                {
+                    <li class="list-group-item text-warning">Hizmet atanmamış; randevu alınamaz.</li>
+                }
+            </ul>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <span class="fw-semibold">Haftalık Çalışma Saatleri</span>
+                <a asp-controller="Availabilities" asp-action="Create" asp-route-veterinarianId="@Model.Id" class="btn btn-sm btn-outline-success">+ Ekle</a>
+            </div>
+            <ul class="list-group list-group-flush">
+                @foreach (var a in Model.Availabilities.OrderBy(a => a.DayOfWeek.WeekOrder()).ThenBy(a => a.StartTime))
+                {
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span>@a.DayOfWeek.ToTurkish()</span>
+                        <span>
+                            @a.StartTime.ToString("HH:mm") - @a.EndTime.ToString("HH:mm")
+                            <a asp-controller="Availabilities" asp-action="Edit" asp-route-id="@a.Id" class="ms-2 small">düzenle</a>
+                        </span>
+                    </li>
+                }
+                @if (Model.Availabilities.Count == 0)
+                {
+                    <li class="list-group-item text-warning">Çalışma saati tanımlanmamış; randevu alınamaz.</li>
+                }
+            </ul>
+        </div>
+    </div>
+</div>

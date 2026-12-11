@@ -51,6 +51,12 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
                 .HasForeignKey(v => v.UserId)
                 .OnDelete(DeleteBehavior.Restrict);
             e.HasIndex(v => v.UserId).IsUnique().HasFilter("[UserId] IS NOT NULL");
+
+            // Veterinerin verebildiği hizmetler: ara tablo üzerinden çoka-çok ilişki.
+            // Veteriner veya hizmet silinirse yalnızca eşleştirme satırları silinir.
+            e.HasMany(v => v.ServiceItems)
+                .WithMany(s => s.Veterinarians)
+                .UsingEntity(j => j.ToTable("VeterinarianServiceItems"));
         });
 
         builder.Entity<VetAvailability>(e =>

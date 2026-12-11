@@ -1,0 +1,31 @@
+<partial name="_ValidationScriptsPartial" />
+<script>
+    $(function () {
+        // Hizmet listesini seçilen kliniğe göre filtrele; başka kliniğin hizmetleri işaretli kalmasın.
+        var $clinic = $('#clinic-select');
+        function filterServices() {
+            var clinicId = $clinic.val();
+            var any = false;
+            $('.service-group').each(function () {
+                var match = String($(this).data('clinic-id')) === clinicId;
+                $(this).toggle(match);
+                if (!match) $(this).find('input[type=checkbox]').prop('checked', false);
+                any = any || match;
+            });
+            $('#service-empty').toggle(!any).text(clinicId ? 'Bu klinikte tanımlı hizmet yok.' : 'Önce klinik seçiniz.');
+        }
+        $clinic.on('change', filterServices);
+        filterServices();
+
+        // Yeni hesap / mevcut hesap seçimi.
+        var $toggle = $('#new-account-toggle');
+        function toggleAccount() {
+            var create = $toggle.is(':checked');
+            $('#new-account-fields').toggle(create)
+                .find('input').prop('disabled', !create).prop('required', create);
+            $('#existing-account').find('select').prop('disabled', create);
+        }
+        $toggle.on('change', toggleAccount);
+        toggleAccount();
+    });
+</script>

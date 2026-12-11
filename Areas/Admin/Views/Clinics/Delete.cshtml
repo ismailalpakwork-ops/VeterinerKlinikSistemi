@@ -1,0 +1,32 @@
+@model Clinic
+@{
+    ViewData["Title"] = "Klinik Sil";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="card shadow-sm border-danger">
+            <div class="card-body p-4">
+                <h1 class="h4 text-danger">Klinik silinsin mi?</h1>
+                <p>Bu işlem geri alınamaz.</p>
+                <dl class="row mb-3">
+                    <dt class="col-sm-4">Klinik</dt><dd class="col-sm-8">@Model.Name</dd>
+                    <dt class="col-sm-4">Adres</dt><dd class="col-sm-8">@Model.Address</dd>
+                    <dt class="col-sm-4">Bağlı kayıtlar</dt>
+                    <dd class="col-sm-8">@Model.Veterinarians.Count veteriner, @Model.ServiceItems.Count hizmet</dd>
+                </dl>
+                @if (Model.Veterinarians.Count > 0 || Model.ServiceItems.Count > 0)
+                {
+                    <div class="alert alert-warning small">
+                        Bu kliniğe bağlı kayıtlar olduğu için silinemez. Bunun yerine kliniği
+                        <a asp-action="Edit" asp-route-id="@Model.Id">düzenleyip pasif</a> yapabilirsiniz.
+                    </div>
+                }
+                <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="d-flex gap-2">
+                    <button type="submit" class="btn btn-danger">Evet, Sil</button>
+                    <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Vazgeç</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

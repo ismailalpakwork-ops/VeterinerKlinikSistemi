@@ -1,0 +1,82 @@
+@model List<VetAvailability>
+@{
+    ViewData["Title"] = "Çalışma Saatleri";
+    var selectedVetId = ViewBag.SelectedVeterinarianId as int?;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h1 class="h3 mb-0">Çalışma Saatleri / Müsaitlik</h1>
+        <div class="text-muted small">Randevu için boş saatler bu haftalık aralıklar ve mevcut randevular üzerinden hesaplanır.</div>
+    </div>
+    <div class="d-flex gap-2">
+        <form method="get">
+            <select name="veterinarianId" class="form-select" asp-items="ViewBag.VeterinarianFilter" onchange="this.form.submit()">
+                <option value="">Tüm veterinerler</option>
+            </select>
+        </form>
+        <a asp-action="Create" asp-route-veterinarianId="@selectedVetId" class="btn btn-primary text-nowrap">+ Yeni Aralık</a>
+    </div>
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="alert alert-info">Tanımlı çalışma aralığı yok.</div>
+}
+
+@* AsNoTracking sorgusunda her satırın Veterinarian nesnesi ayrı olduğu için Id'ye göre gruplanır. *@
+@foreach (var group in Model.GroupBy(a => a.VeterinarianId))
+{
+    var vet = group.First().Veterinarian!;
+    var byDay = group.ToLookup(a => a.DayOfWeek);
+    <div class="card shadow-sm border-0 mb-3">
+        <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+                <a asp-controller="Veterinarians" asp-action="Details" asp-route-id="@vet.Id" class="fw-semibold text-decoration-none">@vet.FullName</a>
+                @if (!vet.IsActive)
+                {
+                    <span class="badge text-bg-secondary">Pasif</span>
+                }
+                <span class="small text-muted ms-2">
+                    @vet.Clinic?.Name (açık: @vet.Clinic?.OpeningTime.ToString("HH:mm") - @vet.Clinic?.ClosingTime.ToString("HH:mm"))
+                </span>
+            </div>
+            <a asp-action="Create" asp-route-veterinarianId="@vet.Id" class="btn btn-sm btn-outline-success">+ Aralık Ekle</a>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm table-bordered text-center align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        @foreach (var day in DisplayHelpers.WeekDays)
+                        {
+                            <th style="width: 14.28%">@day.ToTurkish()</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        @foreach (var day in DisplayHelpers.WeekDays)
+                        {
+                            <td class="@(byDay[day].Any() ? "" : "bg-light text-muted")">
+                                @foreach (var a in byDay[day])
+                                {
+                                    <div class="d-flex flex-column align-items-center my-1">
+                                        <span class="badge text-bg-success fs-6 fw-normal">@a.StartTime.ToString("HH:mm") - @a.EndTime.ToString("HH:mm")</span>
+                                        <span class="small">
+                                            <a asp-action="Edit" asp-route-id="@a.Id">düzenle</a> ·
+                                            <a asp-action="Delete" asp-route-id="@a.Id" class="text-danger">sil</a>
+                                        </span>
+                                    </div>
+                                }
+                                @if (!byDay[day].Any())
+                                {
+                                    <span class="small">Kapalı</span>
+                                }
+                            </td>
+                        }
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

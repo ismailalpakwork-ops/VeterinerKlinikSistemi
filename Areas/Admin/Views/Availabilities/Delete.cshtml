@@ -1,0 +1,26 @@
+@model VetAvailability
+@{
+    ViewData["Title"] = "Çalışma Aralığı Sil";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="card shadow-sm border-danger">
+            <div class="card-body p-4">
+                <h1 class="h4 text-danger">Çalışma aralığı silinsin mi?</h1>
+                <dl class="row mb-3">
+                    <dt class="col-sm-4">Veteriner</dt><dd class="col-sm-8">@Model.Veterinarian?.FullName</dd>
+                    <dt class="col-sm-4">Gün</dt><dd class="col-sm-8">@Model.DayOfWeek.ToTurkish()</dd>
+                    <dt class="col-sm-4">Saat</dt><dd class="col-sm-8">@Model.StartTime.ToString("HH:mm") - @Model.EndTime.ToString("HH:mm")</dd>
+                </dl>
+                <div class="alert alert-light border small">
+                    Bu aralıktaki mevcut randevular silinmez; yalnızca bu saatlere yeni randevu alınamaz.
+                </div>
+                <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="d-flex gap-2">
+                    <button type="submit" class="btn btn-danger">Evet, Sil</button>
+                    <a asp-action="Index" asp-route-veterinarianId="@Model.VeterinarianId" class="btn btn-outline-secondary">Vazgeç</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,28 @@
+@model Veterinarian
+@{
+    ViewData["Title"] = "Veteriner Sil";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="card shadow-sm border-danger">
+            <div class="card-body p-4">
+                <h1 class="h4 text-danger">Veteriner kaydı silinsin mi?</h1>
+                <p>Çalışma saatleri ve hizmet eşleştirmeleri de silinir. Bağlı giriş hesabı silinmez, yalnızca bağlantı kalkar.</p>
+                <dl class="row mb-3">
+                    <dt class="col-sm-4">Ad Soyad</dt><dd class="col-sm-8">@Model.FullName</dd>
+                    <dt class="col-sm-4">Klinik</dt><dd class="col-sm-8">@Model.Clinic?.Name</dd>
+                    <dt class="col-sm-4">Çalışma aralığı</dt><dd class="col-sm-8">@Model.Availabilities.Count adet</dd>
+                    <dt class="col-sm-4">Giriş hesabı</dt><dd class="col-sm-8">@(Model.User?.Email ?? "-")</dd>
+                </dl>
+                <div class="alert alert-light border small">
+                    Randevu veya aşı kaydı olan veteriner silinemez; geçmişi korumak için pasif yapabilirsiniz.
+                </div>
+                <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="d-flex gap-2">
+                    <button type="submit" class="btn btn-danger">Evet, Sil</button>
+                    <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Vazgeç</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

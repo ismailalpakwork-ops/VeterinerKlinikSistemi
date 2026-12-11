@@ -1,0 +1,49 @@
+@model VetAvailability
+@{
+    var vets = (List<Veterinarian>)ViewBag.Veterinarians;
+}
+
+<partial name="_FormErrors" />
+
+<div class="mb-3">
+    <label asp-for="VeterinarianId" class="form-label"></label>
+    <select asp-for="VeterinarianId" class="form-select" id="vet-select">
+        <option value="">-- Veteriner seçiniz --</option>
+        @foreach (var v in vets)
+        {
+            <option value="@v.Id" data-hours="@v.Clinic?.Name: @v.Clinic?.OpeningTime.ToString("HH:mm") - @v.Clinic?.ClosingTime.ToString("HH:mm")">
+                @v.FullName (@v.Clinic?.Name)@(v.IsActive ? "" : " - pasif")
+            </option>
+        }
+    </select>
+    <span asp-validation-for="VeterinarianId" class="text-danger small"></span>
+    <div class="form-text" id="clinic-hours"></div>
+</div>
+
+<div class="mb-3">
+    <label asp-for="DayOfWeek" class="form-label"></label>
+    <select asp-for="DayOfWeek" class="form-select">
+        @foreach (var day in DisplayHelpers.WeekDays)
+        {
+            <option value="@((int)day)">@day.ToTurkish()</option>
+        }
+    </select>
+    <span asp-validation-for="DayOfWeek" class="text-danger small"></span>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-6">
+        <label asp-for="StartTime" class="form-label"></label>
+        <input asp-for="StartTime" type="time" step="900" asp-format="{0:HH\:mm}" class="form-control" />
+        <span asp-validation-for="StartTime" class="text-danger small"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="EndTime" class="form-label"></label>
+        <input asp-for="EndTime" type="time" step="900" asp-format="{0:HH\:mm}" class="form-control" />
+        <span asp-validation-for="EndTime" class="text-danger small"></span>
+    </div>
+    <div class="col-12 form-text mt-1">
+        Aralık kliniğin açık olduğu saatler içinde olmalı ve aynı gün için tanımlı başka bir aralıkla çakışmamalıdır.
+        Öğle arası için aynı güne iki ayrı aralık ekleyebilirsiniz (ör. 09:00-12:00 ve 13:00-17:00).
+    </div>
+</div>

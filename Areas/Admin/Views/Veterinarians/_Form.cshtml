@@ -1,0 +1,100 @@
+@model VeterinarianFormViewModel
+
+<partial name="_FormErrors" />
+
+<h2 class="h6 text-uppercase text-muted mb-3">Hekim Bilgileri</h2>
+<div class="row g-3 mb-3">
+    <div class="col-md-6">
+        <label asp-for="Veterinarian.FullName" class="form-label"></label>
+        <input asp-for="Veterinarian.FullName" class="form-control" placeholder="Dr. Ad Soyad" autofocus />
+        <span asp-validation-for="Veterinarian.FullName" class="text-danger small"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="Veterinarian.Specialization" class="form-label"></label>
+        <input asp-for="Veterinarian.Specialization" class="form-control" placeholder="Ör. Cerrahi" />
+        <span asp-validation-for="Veterinarian.Specialization" class="text-danger small"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="Veterinarian.Phone" class="form-label"></label>
+        <input asp-for="Veterinarian.Phone" class="form-control" placeholder="05xx xxx xx xx" />
+        <span asp-validation-for="Veterinarian.Phone" class="text-danger small"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="Veterinarian.Email" class="form-label"></label>
+        <input asp-for="Veterinarian.Email" class="form-control" placeholder="hekim@klinik.com" />
+        <span asp-validation-for="Veterinarian.Email" class="text-danger small"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="Veterinarian.ClinicId" class="form-label"></label>
+        <select asp-for="Veterinarian.ClinicId" asp-items="Model.ClinicOptions" class="form-select" id="clinic-select">
+            <option value="">-- Klinik seçiniz --</option>
+        </select>
+        <span asp-validation-for="Veterinarian.ClinicId" class="text-danger small"></span>
+    </div>
+    <div class="col-md-6 d-flex align-items-end">
+        <div class="form-check form-switch mb-2">
+            <input asp-for="Veterinarian.IsActive" class="form-check-input" role="switch" />
+            <label asp-for="Veterinarian.IsActive" class="form-check-label"></label>
+        </div>
+    </div>
+</div>
+
+<hr />
+<h2 class="h6 text-uppercase text-muted mb-1">@Html.DisplayNameFor(m => m.SelectedServiceIds)</h2>
+<p class="form-text mt-0">Üyeler bu veterinerden yalnızca işaretlenen hizmetler için randevu alabilir. Liste, seçilen kliniğe göre filtrelenir.</p>
+<div class="mb-3" id="service-list">
+    <p class="text-muted small" id="service-empty">Önce klinik seçiniz.</p>
+    @foreach (var group in Model.AllServices.GroupBy(s => s.ClinicId))
+    {
+        <div class="service-group" data-clinic-id="@group.Key">
+            @foreach (var s in group)
+            {
+                <div class="form-check form-check-inline border rounded px-4 py-2 me-2 mb-2">
+                    <input class="form-check-input" type="checkbox" name="SelectedServiceIds" value="@s.Id" id="svc-@s.Id"
+                           checked="@Model.SelectedServiceIds.Contains(s.Id)" />
+                    <label class="form-check-label" for="svc-@s.Id">
+                        @s.Name <span class="text-muted small">(@s.DurationMinutes dk)</span>
+                        @if (!s.IsActive)
+                        {
+                            <span class="badge text-bg-secondary">pasif</span>
+                        }
+                    </label>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+<hr />
+<h2 class="h6 text-uppercase text-muted mb-1">Giriş Hesabı (Identity)</h2>
+<p class="form-text mt-0">
+    Hesap bağlanan veteriner, kendi e-postası ve şifresiyle giriş yapıp yalnızca kendi randevularını görür.
+    Listede yalnızca <strong>Veteriner</strong> rolündeki ve başka hekime bağlı olmayan hesaplar çıkar.
+</p>
+<div class="row g-3 mb-2">
+    <div class="col-md-8" id="existing-account">
+        <label asp-for="Veterinarian.UserId" class="form-label">Mevcut hesabı bağla</label>
+        <select asp-for="Veterinarian.UserId" asp-items="Model.UserAccountOptions" class="form-select">
+            <option value="">— Hesap bağlama —</option>
+        </select>
+    </div>
+</div>
+<div class="form-check form-switch mb-2">
+    <input asp-for="CreateNewAccount" class="form-check-input" role="switch" id="new-account-toggle" />
+    <label asp-for="CreateNewAccount" class="form-check-label" for="new-account-toggle"></label>
+</div>
+<div class="row g-3 mb-4" id="new-account-fields">
+    <div class="col-md-6">
+        <label asp-for="NewAccountEmail" class="form-label"></label>
+        <input asp-for="NewAccountEmail" class="form-control" autocomplete="off"
+               data-msg-required="Yeni hesap için e-posta zorunludur." />
+        <span asp-validation-for="NewAccountEmail" class="text-danger small"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="NewAccountPassword" class="form-label"></label>
+        <input asp-for="NewAccountPassword" class="form-control" autocomplete="new-password"
+               data-msg-required="Yeni hesap için şifre zorunludur." />
+        <span asp-validation-for="NewAccountPassword" class="text-danger small"></span>
+    </div>
+    <div class="col-12 form-text mt-1">Hesap "Veteriner" rolüyle açılır ve bu hekime bağlanır.</div>
+</div>

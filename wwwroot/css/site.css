@@ -29,3 +29,30 @@ body {
 .form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
   text-align: start;
 }
+
+/* Hata yokken boş doğrulama özeti kutusu görünmesin. */
+.validation-summary-valid {
+  display: none;
+}
+
+/* Admin paneli */
+.admin-nav .nav-link {
+  color: var(--bs-body-color);
+}
+
+.admin-nav .nav-link.active {
+  color: #fff;
+}
+
+.stat-card .display-6 {
+  font-weight: 600;
+}
+
+.table-actions {
+  white-space: nowrap;
+  width: 1%;
+}
+
+.input-validation-error {
+  border-color: var(--bs-form-invalid-border-color);
+}

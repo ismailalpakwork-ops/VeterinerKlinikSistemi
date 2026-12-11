@@ -1,0 +1,74 @@
+@model Clinic
+@{
+    ViewData["Title"] = Model.Name;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <h1 class="h3 mb-0">@Model.Name <partial name="_ActiveBadge" model="Model.IsActive" /></h1>
+    <div class="btn-group">
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">Düzenle</a>
+        <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-outline-danger">Sil</a>
+        <a asp-action="Index" class="btn btn-outline-secondary">Listeye Dön</a>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-body">
+                <dl class="mb-0">
+                    <dt>@Html.DisplayNameFor(m => m.Address)</dt>
+                    <dd>@Model.Address</dd>
+                    <dt>@Html.DisplayNameFor(m => m.Phone)</dt>
+                    <dd>@Model.Phone</dd>
+                    <dt>@Html.DisplayNameFor(m => m.Email)</dt>
+                    <dd>@(Model.Email ?? "-")</dd>
+                    <dt>Çalışma Saatleri</dt>
+                    <dd class="mb-0">@Model.OpeningTime.ToString("HH:mm") - @Model.ClosingTime.ToString("HH:mm")</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <span class="fw-semibold">Veteriner Hekimler (@Model.Veterinarians.Count)</span>
+                <a asp-controller="Veterinarians" asp-action="Create" class="btn btn-sm btn-outline-primary">+ Ekle</a>
+            </div>
+            <ul class="list-group list-group-flush">
+                @foreach (var v in Model.Veterinarians)
+                {
+                    <li class="list-group-item d-flex justify-content-between">
+                        <a asp-controller="Veterinarians" asp-action="Details" asp-route-id="@v.Id">@v.FullName</a>
+                        <span class="small text-muted">@v.Specialization</span>
+                    </li>
+                }
+                @if (Model.Veterinarians.Count == 0)
+                {
+                    <li class="list-group-item text-muted">Kayıt yok.</li>
+                }
+            </ul>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <span class="fw-semibold">Hizmetler (@Model.ServiceItems.Count)</span>
+                <a asp-controller="ServiceItems" asp-action="Create" asp-route-clinicId="@Model.Id" class="btn btn-sm btn-outline-primary">+ Ekle</a>
+            </div>
+            <ul class="list-group list-group-flush">
+                @foreach (var s in Model.ServiceItems)
+                {
+                    <li class="list-group-item d-flex justify-content-between">
+                        <a asp-controller="ServiceItems" asp-action="Details" asp-route-id="@s.Id">@s.Name</a>
+                        <span class="small text-muted">@s.DurationMinutes dk · @s.Price.ToString("N2") ₺</span>
+                    </li>
+                }
+                @if (Model.ServiceItems.Count == 0)
+                {
+                    <li class="list-group-item text-muted">Kayıt yok.</li>
+                }
+            </ul>
+        </div>
+    </div>
+</div>

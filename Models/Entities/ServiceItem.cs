@@ -40,4 +40,8 @@ public class ServiceItem
     public Clinic? Clinic { get; set; }
 
     public ICollection<Appointment> Appointments { get; set; } = new List<Appointment>();
+
+    /// <summary>Bu hizmeti verebilen veterinerler (çoka-çok).</summary>
+    [ValidateNever]
+    public ICollection<Veterinarian> Veterinarians { get; set; } = new List<Veterinarian>();
 }

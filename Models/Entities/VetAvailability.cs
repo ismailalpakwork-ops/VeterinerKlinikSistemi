@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
+using VeterinerKlinikSistemi.Models.Validation;
 
 namespace VeterinerKlinikSistemi.Models.Entities;
 
@@ -7,7 +8,7 @@ namespace VeterinerKlinikSistemi.Models.Entities;
 /// Veterinerin haftalık çalışma aralığı (ör. Pazartesi 09:00-17:00).
 /// Müsait saat hesabı bu kayıtlar ve mevcut randevular üzerinden yapılır.
 /// </summary>
-public class VetAvailability : IValidatableObject
+public class VetAvailability
 {
     public int Id { get; set; }
 
@@ -25,16 +26,7 @@ public class VetAvailability : IValidatableObject
     [Display(Name = "Başlangıç Saati")]
     public TimeOnly StartTime { get; set; }
 
+    [TimeAfter(nameof(StartTime), ErrorMessage = "Bitiş saati başlangıç saatinden sonra olmalıdır.")]
     [Display(Name = "Bitiş Saati")]
     public TimeOnly EndTime { get; set; }
-
-    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
-    {
-        if (EndTime <= StartTime)
-        {
-            yield return new ValidationResult(
-                "Bitiş saati başlangıç saatinden sonra olmalıdır.",
-                new[] { nameof(EndTime) });
-        }
-    }
 }

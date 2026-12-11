@@ -1,7 +1,10 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
 using VeterinerKlinikSistemi.Data;
 using VeterinerKlinikSistemi.Models.Entities;
+using VeterinerKlinikSistemi.Models.Validation;
 using VeterinerKlinikSistemi.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -61,7 +64,8 @@ builder.Services.AddScoped<IPetService, PetService>();
 builder.Services.AddScoped<IVaccineService, VaccineService>();
 builder.Services.AddScoped<IAppointmentService, AppointmentService>();
 
-builder.Services.AddControllersWithViews();
+// Doğrulama mesajları (model binding + örtük zorunlu alan) Türkçe.
+builder.Services.AddControllersWithViews(options => options.UseTurkishValidationMessages());
 
 var app = builder.Build();
 
@@ -88,12 +92,29 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+// Uygulama tr-TR kültüründe çalışır: ücret gibi ondalık alanlar "1500,50" biçiminde girilir/gösterilir.
+// (İstemci tarafında virgüllü sayı desteği: wwwroot/js/validation-tr.js)
+var turkish = new CultureInfo("tr-TR");
+app.UseRequestLocalization(new RequestLocalizationOptions
+{
+    DefaultRequestCulture = new RequestCulture(turkish),
+    SupportedCultures = [turkish],
+    SupportedUICultures = [turkish]
+});
+
 app.UseRouting();
 
 app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();
+
+// Admin paneli: /Admin/{controller}/{action}/{id?} (yalnızca Admin rolü erişebilir).
+app.MapControllerRoute(
+    name: "areas",
+    pattern: "{area:exists}/{controller=Dashboard}/{action=Index}/{id?}")
+    .WithStaticAssets();
 
 app.MapControllerRoute(
     name: "default",

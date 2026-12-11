@@ -1,0 +1,51 @@
+@model ServiceItem
+
+<partial name="_FormErrors" />
+
+<div class="row g-3 mb-3">
+    <div class="col-md-7">
+        <label asp-for="Name" class="form-label"></label>
+        <input asp-for="Name" class="form-control" autofocus />
+        <span asp-validation-for="Name" class="text-danger small"></span>
+    </div>
+    <div class="col-md-5">
+        <label asp-for="ClinicId" class="form-label"></label>
+        <select asp-for="ClinicId" asp-items="ViewBag.ClinicId" class="form-select">
+            <option value="">-- Klinik seçiniz --</option>
+        </select>
+        <span asp-validation-for="ClinicId" class="text-danger small"></span>
+    </div>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Description" class="form-label"></label>
+    <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+    <span asp-validation-for="Description" class="text-danger small"></span>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-6">
+        <label asp-for="DurationMinutes" class="form-label"></label>
+        <div class="input-group">
+            <input asp-for="DurationMinutes" type="number" min="10" max="240" step="5" class="form-control" />
+            <span class="input-group-text">dakika</span>
+        </div>
+        <span asp-validation-for="DurationMinutes" class="text-danger small"></span>
+        <div class="form-text">Randevu bitiş saati ve çakışma kontrolü bu süreye göre hesaplanır.</div>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="Price" class="form-label"></label>
+        <div class="input-group">
+            <input asp-for="Price" type="text" inputmode="decimal" class="form-control" placeholder="0,00" />
+            <span class="input-group-text">₺</span>
+        </div>
+        <span asp-validation-for="Price" class="text-danger small"></span>
+        <div class="form-text">Kuruş için virgül kullanınız (ör. 1500,50).</div>
+    </div>
+</div>
+
+<div class="form-check form-switch mb-4">
+    <input asp-for="IsActive" class="form-check-input" role="switch" />
+    <label asp-for="IsActive" class="form-check-label"></label>
+    <div class="form-text">Pasif hizmet için yeni randevu alınamaz.</div>
+</div>

@@ -1,0 +1,67 @@
+@model List<ServiceItem>
+@{
+    ViewData["Title"] = "Hizmetler";
+    var selectedClinicId = ViewBag.SelectedClinicId as int?;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <h1 class="h3 mb-0">Hizmetler</h1>
+    <div class="d-flex gap-2">
+        <form method="get" class="d-flex gap-2">
+            <select name="clinicId" class="form-select" asp-items="ViewBag.ClinicFilter" onchange="this.form.submit()">
+                <option value="">Tüm klinikler</option>
+            </select>
+            <noscript><button class="btn btn-outline-secondary">Filtrele</button></noscript>
+        </form>
+        <a asp-action="Create" asp-route-clinicId="@selectedClinicId" class="btn btn-primary text-nowrap">+ Yeni Hizmet</a>
+    </div>
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="alert alert-info">Bu kritere uygun hizmet yok.</div>
+}
+else
+{
+    <div class="card shadow-sm border-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>@Html.DisplayNameFor(m => m[0].Name)</th>
+                        <th>@Html.DisplayNameFor(m => m[0].Clinic)</th>
+                        <th class="text-end">@Html.DisplayNameFor(m => m[0].DurationMinutes)</th>
+                        <th class="text-end">@Html.DisplayNameFor(m => m[0].Price)</th>
+                        <th>Durum</th>
+                        <th class="table-actions"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var s in Model)
+                    {
+                        <tr>
+                            <td>
+                                <a asp-action="Details" asp-route-id="@s.Id" class="fw-semibold text-decoration-none">@s.Name</a>
+                                @if (!string.IsNullOrWhiteSpace(s.Description))
+                                {
+                                    <div class="small text-muted text-truncate" style="max-width: 22rem">@s.Description</div>
+                                }
+                            </td>
+                            <td>@s.Clinic?.Name</td>
+                            <td class="text-end">@s.DurationMinutes</td>
+                            <td class="text-end">@s.Price.ToString("N2") ₺</td>
+                            <td><partial name="_ActiveBadge" model="s.IsActive" /></td>
+                            <td class="table-actions">
+                                <div class="btn-group btn-group-sm">
+                                    <a asp-action="Details" asp-route-id="@s.Id" class="btn btn-outline-secondary">Detay</a>
+                                    <a asp-action="Edit" asp-route-id="@s.Id" class="btn btn-outline-primary">Düzenle</a>
+                                    <a asp-action="Delete" asp-route-id="@s.Id" class="btn btn-outline-danger">Sil</a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

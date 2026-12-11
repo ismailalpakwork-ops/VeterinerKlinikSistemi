@@ -347,6 +347,10 @@ public class AppointmentService : IAppointmentService
         if (service.ClinicId != vet.ClinicId)
             return ServiceResult<VetServicePair>.Invalid("Seçilen hizmet, veterinerin çalıştığı klinikte verilmiyor.");
 
+        // Admin panelinde veterinere atanan hizmetler dışında randevu alınamaz.
+        if (!await _veterinarianService.CanProvideServiceAsync(veterinarianId, serviceItemId))
+            return ServiceResult<VetServicePair>.Invalid($"{vet.FullName} '{service.Name}' hizmetini vermiyor. Lütfen başka bir veteriner seçiniz.");
+
         return ServiceResult<VetServicePair>.Success(new VetServicePair(vet, service));
     }
 }

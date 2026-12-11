@@ -119,8 +119,21 @@ public static class DbSeeder
             }
         };
 
+        // Hangi veterinerin hangi hizmetleri verebildiği (randevu alırken kontrol edilir).
+        var services = clinic.ServiceItems.ToDictionary(s => s.Name);
+        var vets = clinic.Veterinarians.ToList();
+        AssignServices(vets[0], services, "Genel Muayene", "Karma Aşı", "Kuduz Aşısı", "İç-Dış Parazit Uygulaması", "Diş Temizliği");
+        AssignServices(vets[1], services, "Genel Muayene", "Diş Temizliği", "Kısırlaştırma Operasyonu");
+        AssignServices(vets[2], services, "Genel Muayene", "Karma Aşı", "Kuduz Aşısı", "İç-Dış Parazit Uygulaması");
+
         context.Clinics.Add(clinic);
         await context.SaveChangesAsync();
+    }
+
+    private static void AssignServices(Veterinarian vet, IReadOnlyDictionary<string, ServiceItem> services, params string[] names)
+    {
+        foreach (var name in names)
+            vet.ServiceItems.Add(services[name]);
     }
 
     private static List<VetAvailability> CreateAvailabilities(IEnumerable<DayOfWeek> days, TimeOnly start, TimeOnly end) =>

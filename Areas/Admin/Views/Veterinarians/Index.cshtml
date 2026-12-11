@@ -1,0 +1,81 @@
+@model List<Veterinarian>
+@{
+    ViewData["Title"] = "Veteriner Hekimler";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <h1 class="h3 mb-0">Veteriner Hekimler</h1>
+    <div class="d-flex gap-2">
+        <form method="get">
+            <select name="clinicId" class="form-select" asp-items="ViewBag.ClinicFilter" onchange="this.form.submit()">
+                <option value="">Tüm klinikler</option>
+            </select>
+        </form>
+        <a asp-action="Create" class="btn btn-primary text-nowrap">+ Yeni Veteriner</a>
+    </div>
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="alert alert-info">Bu kritere uygun veteriner yok.</div>
+}
+else
+{
+    <div class="card shadow-sm border-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>@Html.DisplayNameFor(m => m[0].FullName)</th>
+                        <th>@Html.DisplayNameFor(m => m[0].Clinic)</th>
+                        <th>Verebildiği Hizmetler</th>
+                        <th>Giriş Hesabı</th>
+                        <th>Durum</th>
+                        <th class="table-actions"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var v in Model)
+                    {
+                        <tr>
+                            <td>
+                                <a asp-action="Details" asp-route-id="@v.Id" class="fw-semibold text-decoration-none">@v.FullName</a>
+                                <div class="small text-muted">@v.Specialization</div>
+                            </td>
+                            <td>@v.Clinic?.Name</td>
+                            <td style="max-width: 20rem">
+                                @foreach (var s in v.ServiceItems)
+                                {
+                                    <span class="badge rounded-pill text-bg-light border fw-normal">@s.Name</span>
+                                }
+                                @if (v.ServiceItems.Count == 0)
+                                {
+                                    <span class="badge text-bg-warning">Hizmet atanmamış</span>
+                                }
+                            </td>
+                            <td class="small">
+                                @if (v.User is not null)
+                                {
+                                    <span title="Veteriner paneline bu hesapla giriş yapar">🔑 @v.User.Email</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">Bağlı değil</span>
+                                }
+                            </td>
+                            <td><partial name="_ActiveBadge" model="v.IsActive" /></td>
+                            <td class="table-actions">
+                                <div class="btn-group btn-group-sm">
+                                    <a asp-action="Details" asp-route-id="@v.Id" class="btn btn-outline-secondary">Detay</a>
+                                    <a asp-action="Edit" asp-route-id="@v.Id" class="btn btn-outline-primary">Düzenle</a>
+                                    <a asp-controller="Availabilities" asp-action="Index" asp-route-veterinarianId="@v.Id" class="btn btn-outline-success">Saatler</a>
+                                    <a asp-action="Delete" asp-route-id="@v.Id" class="btn btn-outline-danger">Sil</a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

@@ -13,7 +13,7 @@
             </span>
         </li>
         <li class="nav-item">
-            <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
+            <form asp-area="" asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
                 <button type="submit" class="btn btn-outline-danger btn-sm mt-1">Çıkış Yap</button>
             </form>
         </li>
@@ -21,10 +21,10 @@
     else
     {
         <li class="nav-item">
-            <a class="nav-link text-dark" asp-controller="Account" asp-action="Login">Giriş Yap</a>
+            <a class="nav-link text-dark" asp-area="" asp-controller="Account" asp-action="Login">Giriş Yap</a>
         </li>
         <li class="nav-item">
-            <a class="btn btn-primary btn-sm mt-1 ms-sm-2" asp-controller="Account" asp-action="Register">Üye Ol</a>
+            <a class="btn btn-primary btn-sm mt-1 ms-sm-2" asp-area="" asp-controller="Account" asp-action="Register">Üye Ol</a>
         </li>
     }
 </ul>

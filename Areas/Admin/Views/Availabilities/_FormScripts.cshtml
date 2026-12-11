@@ -1,0 +1,12 @@
+<partial name="_ValidationScriptsPartial" />
+<script>
+    $(function () {
+        // Seçilen veterinerin kliniğinin açık olduğu saatleri ipucu olarak göster.
+        function showHours() {
+            var hours = $('#vet-select option:selected').data('hours');
+            $('#clinic-hours').text(hours ? 'Klinik çalışma saatleri — ' + hours : '');
+        }
+        $('#vet-select').on('change', showHours);
+        showHours();
+    });
+</script>

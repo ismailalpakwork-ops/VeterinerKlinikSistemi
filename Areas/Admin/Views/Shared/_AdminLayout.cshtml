@@ -1,0 +1,25 @@
+@{
+    Layout = "/Views/Shared/_Layout.cshtml";
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+    string Active(string name) => string.Equals(controller, name, StringComparison.OrdinalIgnoreCase) ? "active" : "";
+}
+
+<div class="d-flex flex-wrap align-items-center justify-content-between mb-3 gap-2">
+    <div>
+        <span class="badge text-bg-dark me-1">Admin</span>
+        <span class="text-muted small">Yönetim Paneli</span>
+    </div>
+    <ul class="nav nav-pills nav-fill admin-nav small">
+        <li class="nav-item"><a class="nav-link @Active("Dashboard")" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Özet</a></li>
+        <li class="nav-item"><a class="nav-link @Active("Clinics")" asp-area="Admin" asp-controller="Clinics" asp-action="Index">Klinikler</a></li>
+        <li class="nav-item"><a class="nav-link @Active("ServiceItems")" asp-area="Admin" asp-controller="ServiceItems" asp-action="Index">Hizmetler</a></li>
+        <li class="nav-item"><a class="nav-link @Active("Veterinarians")" asp-area="Admin" asp-controller="Veterinarians" asp-action="Index">Veteriner Hekimler</a></li>
+        <li class="nav-item"><a class="nav-link @Active("Availabilities")" asp-area="Admin" asp-controller="Availabilities" asp-action="Index">Çalışma Saatleri</a></li>
+    </ul>
+</div>
+
+@RenderBody()
+
+@section Scripts {
+    @await RenderSectionAsync("Scripts", required: false)
+}

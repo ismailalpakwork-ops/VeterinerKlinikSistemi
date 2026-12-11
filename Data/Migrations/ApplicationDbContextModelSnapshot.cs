@@ -155,6 +155,21 @@ namespace VeterinerKlinikSistemi.Data.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("ServiceItemVeterinarian", b =>
+                {
+                    b.Property<int>("ServiceItemsId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("VeterinariansId")
+                        .HasColumnType("int");
+
+                    b.HasKey("ServiceItemsId", "VeterinariansId");
+
+                    b.HasIndex("VeterinariansId");
+
+                    b.ToTable("VeterinarianServiceItems", (string)null);
+                });
+
             modelBuilder.Entity("VeterinerKlinikSistemi.Models.Entities.ApplicationUser", b =>
                 {
                     b.Property<string>("Id")
@@ -569,6 +584,21 @@ namespace VeterinerKlinikSistemi.Data.Migrations
                     b.HasOne("VeterinerKlinikSistemi.Models.Entities.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ServiceItemVeterinarian", b =>
+                {
+                    b.HasOne("VeterinerKlinikSistemi.Models.Entities.ServiceItem", null)
+                        .WithMany()
+                        .HasForeignKey("ServiceItemsId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("VeterinerKlinikSistemi.Models.Entities.Veterinarian", null)
+                        .WithMany()
+                        .HasForeignKey("VeterinariansId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
