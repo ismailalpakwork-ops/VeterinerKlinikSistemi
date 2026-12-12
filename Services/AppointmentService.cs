@@ -60,9 +60,16 @@ public class AppointmentService : IAppointmentService
 
     public async Task<List<Appointment>> GetAppointmentsAsync(AppointmentFilter? filter = null)
     {
-        filter ??= new AppointmentFilter();
         var query = await ScopedAppointmentsAsync();
+        return await ApplyFilter(query, filter ?? new AppointmentFilter())
+            .AsNoTracking()
+            .IncludeDetails()
+            .OrderBy(a => a.StartTime)
+            .ToListAsync();
+    }
 
+    private static IQueryable<Appointment> ApplyFilter(IQueryable<Appointment> query, AppointmentFilter filter)
+    {
         if (filter.From is not null)
             query = query.Where(a => a.StartTime >= filter.From);
         if (filter.To is not null)
@@ -80,14 +87,7 @@ public class AppointmentService : IAppointmentService
             query = query.Where(a => a.PetId == filter.PetId);
         if (filter.ClinicId is not null)
             query = query.Where(a => a.Veterinarian!.ClinicId == filter.ClinicId);
-
-        return await query
-            .AsNoTracking()
-            .Include(a => a.Pet!).ThenInclude(p => p.Owner)
-            .Include(a => a.Veterinarian!).ThenInclude(v => v.Clinic)
-            .Include(a => a.ServiceItem)
-            .OrderBy(a => a.StartTime)
-            .ToListAsync();
+        return query;
     }
 
     public async Task<ServiceResult<Appointment>> GetByIdAsync(int id)
@@ -95,9 +95,7 @@ public class AppointmentService : IAppointmentService
         var query = await ScopedAppointmentsAsync();
         var appointment = await query
             .AsNoTracking()
-            .Include(a => a.Pet!).ThenInclude(p => p.Owner)
-            .Include(a => a.Veterinarian!).ThenInclude(v => v.Clinic)
-            .Include(a => a.ServiceItem)
+            .IncludeDetails()
             .FirstOrDefaultAsync(a => a.Id == id);
 
         return appointment is null
@@ -325,6 +323,205 @@ public class AppointmentService : IAppointmentService
         return ServiceResult.Success();
     }
 
+    // ================================================================ Veteriner paneli
+
+    private const string NotLinkedToVeterinarian =
+        "Hesabınız bir veteriner kaydına bağlı değil. Lütfen yönetici ile iletişime geçiniz.";
+
+    /// <summary>
+    /// Veteriner paneli kapsamı: yalnızca giriş yapan hekimin kendi randevuları.
+    /// Genel kapsamdan (ScopedAppointmentsAsync) farklı olarak Admin'e veya hayvan sahibine
+    /// genişlemez; hekim hesabı bir veteriner kaydına bağlı değilse VetId null döner.
+    /// </summary>
+    private async Task<(int? VetId, IQueryable<Appointment> Query)> VetScopeAsync()
+    {
+        var vetId = _currentUser.IsVeterinarian
+            ? await _veterinarianService.GetCurrentVeterinarianIdAsync()
+            : null;
+
+        var query = vetId is null
+            ? _context.Appointments.Where(_ => false)
+            : _context.Appointments.Where(a => a.VeterinarianId == vetId);
+
+        return (vetId, query);
+    }
+
+    /// <summary>Hekimin kendi randevusunu değişiklik için (tracked) yükler; değilse NotFound.</summary>
+    private async Task<ServiceResult<Appointment>> LoadMyVetAppointmentForUpdateAsync(int id)
+    {
+        var (vetId, query) = await VetScopeAsync();
+        if (vetId is null)
+            return ServiceResult<Appointment>.Forbidden(NotLinkedToVeterinarian);
+
+        var appointment = await query.FirstOrDefaultAsync(a => a.Id == id);
+        return appointment is null
+            ? ServiceResult<Appointment>.NotFound(AppointmentNotFound)
+            : ServiceResult<Appointment>.Success(appointment);
+    }
+
+    public async Task<ServiceResult<List<Appointment>>> GetMyVetAppointmentsAsync(AppointmentFilter? filter = null)
+    {
+        var (vetId, query) = await VetScopeAsync();
+        if (vetId is null)
+            return ServiceResult<List<Appointment>>.Forbidden(NotLinkedToVeterinarian);
+
+        filter ??= new AppointmentFilter();
+        filter.VeterinarianId = null; // Kapsam zaten hekimin kendisi; dışarıdan başka hekim seçilemez.
+
+        var list = await ApplyFilter(query, filter)
+            .AsNoTracking()
+            .IncludeDetails()
+            .OrderBy(a => a.StartTime)
+            .ToListAsync();
+
+        return ServiceResult<List<Appointment>>.Success(list);
+    }
+
+    public async Task<ServiceResult<Appointment>> GetMyVetAppointmentByIdAsync(int id)
+    {
+        var (vetId, query) = await VetScopeAsync();
+        if (vetId is null)
+            return ServiceResult<Appointment>.Forbidden(NotLinkedToVeterinarian);
+
+        var appointment = await query
+            .AsNoTracking()
+            .IncludeDetails()
+            .FirstOrDefaultAsync(a => a.Id == id);
+
+        return appointment is null
+            ? ServiceResult<Appointment>.NotFound(AppointmentNotFound)
+            : ServiceResult<Appointment>.Success(appointment);
+    }
+
+    public async Task<ServiceResult<VetDashboardDto>> GetMyVetDashboardAsync()
+    {
+        var (vetId, query) = await VetScopeAsync();
+        if (vetId is null)
+            return ServiceResult<VetDashboardDto>.Forbidden(NotLinkedToVeterinarian);
+
+        var vet = await _veterinarianService.GetByIdAsync(vetId.Value);
+        if (vet is null)
+            return ServiceResult<VetDashboardDto>.Forbidden(NotLinkedToVeterinarian);
+
+        var now = DateTime.Now;
+        var today = DateTime.Today;
+        var tomorrow = today.AddDays(1);
+
+        // Sayılar tek sorguda gruplanmadan, okunabilirlik için ayrı LINQ sorgularıyla hesaplanır.
+        var dto = new VetDashboardDto
+        {
+            Veterinarian = vet,
+            TodayCount = await query.CountAsync(a =>
+                a.StartTime >= today && a.StartTime < tomorrow && a.Status != AppointmentStatus.IptalEdildi),
+            PendingCount = await query.CountAsync(a => a.Status == AppointmentStatus.Beklemede && a.StartTime > now),
+            UpcomingConfirmedCount = await query.CountAsync(a => a.Status == AppointmentStatus.Onaylandi && a.StartTime > now),
+            AwaitingCompletionCount = await query.CountAsync(a => a.Status == AppointmentStatus.Onaylandi && a.StartTime <= now),
+            AwaitingExaminationCount = await query.CountAsync(a =>
+                a.Status == AppointmentStatus.Tamamlandi && a.ExaminationNotes == null),
+            TodayAppointments = await query
+                .AsNoTracking()
+                .IncludeDetails()
+                .Where(a => a.StartTime >= today && a.StartTime < tomorrow)
+                .OrderBy(a => a.StartTime)
+                .ToListAsync(),
+            PendingAppointments = await query
+                .AsNoTracking()
+                .IncludeDetails()
+                .Where(a => a.Status == AppointmentStatus.Beklemede && a.StartTime > now)
+                .OrderBy(a => a.StartTime)
+                .Take(5)
+                .ToListAsync()
+        };
+
+        return ServiceResult<VetDashboardDto>.Success(dto);
+    }
+
+    public async Task<ServiceResult> ConfirmAsync(int id)
+    {
+        var load = await LoadMyVetAppointmentForUpdateAsync(id);
+        if (!load.Succeeded)
+            return load;
+
+        var appointment = load.Data!;
+        if (appointment.Status != AppointmentStatus.Beklemede)
+            return ServiceResult.Invalid("Yalnızca 'Beklemede' durumundaki randevular onaylanabilir.");
+
+        if (appointment.StartTime <= DateTime.Now)
+            return ServiceResult.Invalid("Saati geçmiş bir randevu onaylanamaz. Bu randevuyu reddedebilirsiniz.");
+
+        // Bekleyen randevu oluşturulurken zaten çakışma kontrolünden geçtiği ve iptal edilmemiş
+        // randevular saati dolu saydığı için onaylama yeni bir çakışma doğuramaz.
+        appointment.Status = AppointmentStatus.Onaylandi;
+        await _context.SaveChangesAsync();
+
+        _logger.LogInformation("Randevu onaylandı: #{Id} Veteriner={VetId}", id, appointment.VeterinarianId);
+        return ServiceResult.Success();
+    }
+
+    public async Task<ServiceResult> RejectAsync(int id, string? reason)
+    {
+        reason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
+        if (reason is { Length: > 300 })
+            return ServiceResult.Invalid("İptal gerekçesi en fazla 300 karakter olabilir.");
+
+        var load = await LoadMyVetAppointmentForUpdateAsync(id);
+        if (!load.Succeeded)
+            return load;
+
+        var appointment = load.Data!;
+        if (appointment.Status is not (AppointmentStatus.Beklemede or AppointmentStatus.Onaylandi))
+            return ServiceResult.Invalid("Tamamlanmış veya zaten iptal edilmiş bir randevu reddedilemez.");
+
+        appointment.Status = AppointmentStatus.IptalEdildi;
+        appointment.CancellationReason = reason;
+        await _context.SaveChangesAsync();
+
+        _logger.LogInformation("Randevu veteriner tarafından iptal edildi: #{Id} Veteriner={VetId}", id, appointment.VeterinarianId);
+        return ServiceResult.Success();
+    }
+
+    public async Task<ServiceResult> CompleteAsync(int id)
+    {
+        var load = await LoadMyVetAppointmentForUpdateAsync(id);
+        if (!load.Succeeded)
+            return load;
+
+        var appointment = load.Data!;
+        if (appointment.Status != AppointmentStatus.Onaylandi)
+            return ServiceResult.Invalid("Yalnızca onaylanmış randevular 'Tamamlandı' olarak işaretlenebilir.");
+
+        if (appointment.StartTime > DateTime.Now)
+            return ServiceResult.Invalid("Randevu saati gelmeden 'Tamamlandı' olarak işaretlenemez.");
+
+        appointment.Status = AppointmentStatus.Tamamlandi;
+        await _context.SaveChangesAsync();
+        return ServiceResult.Success();
+    }
+
+    public async Task<ServiceResult> SaveExaminationAsync(int id, ExaminationDto dto)
+    {
+        var validation = EntityValidator.Validate(dto);
+        if (!validation.Succeeded)
+            return validation;
+
+        var load = await LoadMyVetAppointmentForUpdateAsync(id);
+        if (!load.Succeeded)
+            return load;
+
+        var appointment = load.Data!;
+        if (appointment.Status != AppointmentStatus.Tamamlandi)
+            return ServiceResult.Invalid("Muayene kaydı yalnızca 'Tamamlandı' durumundaki randevulara girilebilir.");
+
+        appointment.ExaminationNotes = dto.ExaminationNotes!.Trim();
+        appointment.Diagnosis = dto.Diagnosis!.Trim();
+        appointment.Treatment = string.IsNullOrWhiteSpace(dto.Treatment) ? null : dto.Treatment.Trim();
+        appointment.ExaminedAt = DateTime.Now;
+        await _context.SaveChangesAsync();
+
+        _logger.LogInformation("Muayene kaydı girildi: Randevu #{Id} Veteriner={VetId}", id, appointment.VeterinarianId);
+        return ServiceResult.Success();
+    }
+
     // ================================================================ Yardımcılar
 
     private sealed record VetServicePair(Veterinarian Veterinarian, ServiceItem Service);
@@ -353,4 +550,14 @@ public class AppointmentService : IAppointmentService
 
         return ServiceResult<VetServicePair>.Success(new VetServicePair(vet, service));
     }
+}
+
+internal static class AppointmentQueryExtensions
+{
+    /// <summary>Listeleme/detay ekranlarında gereken ilişkili kayıtlar (hayvan + sahibi, veteriner + klinik, hizmet).</summary>
+    public static IQueryable<Appointment> IncludeDetails(this IQueryable<Appointment> query) =>
+        query
+            .Include(a => a.Pet!).ThenInclude(p => p.Owner)
+            .Include(a => a.Veterinarian!).ThenInclude(v => v.Clinic)
+            .Include(a => a.ServiceItem);
 }

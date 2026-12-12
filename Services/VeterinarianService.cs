@@ -68,6 +68,12 @@ public class VeterinarianService : IVeterinarianService
         return _currentVetId;
     }
 
+    public async Task<Veterinarian?> GetCurrentVeterinarianAsync()
+    {
+        var vetId = await GetCurrentVeterinarianIdAsync();
+        return vetId is null ? null : await GetByIdAsync(vetId.Value);
+    }
+
     // ---------------------------------------------------------------- CRUD (Admin)
 
     public async Task<ServiceResult<Veterinarian>> CreateAsync(

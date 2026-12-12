@@ -1,0 +1,54 @@
+@model ExaminationFormViewModel
+@{
+    ViewData["Title"] = "Muayene Kaydı";
+    var a = Model.Appointment!;
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-4">
+                <h1 class="h4 mb-1">Muayene Kaydı</h1>
+                <div class="text-muted small mb-3">
+                    <strong>@a.Pet?.Name</strong> (@a.Pet?.Species) · @a.ServiceItem?.Name ·
+                    @a.StartTime.ToString("dd.MM.yyyy HH:mm") · Sahibi: @a.Pet?.Owner?.FullName
+                </div>
+                @if (!string.IsNullOrWhiteSpace(a.Notes))
+                {
+                    <div class="alert alert-light border small"><strong>Şikayet:</strong> @a.Notes</div>
+                }
+
+                <form asp-action="Examination" asp-route-id="@a.Id" method="post">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2" role="alert"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="Form.Diagnosis" class="form-label"></label>
+                        <input asp-for="Form.Diagnosis" class="form-control" placeholder="Örn. Otitis externa (dış kulak iltihabı)" />
+                        <span asp-validation-for="Form.Diagnosis" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Form.ExaminationNotes" class="form-label"></label>
+                        <textarea asp-for="Form.ExaminationNotes" class="form-control" rows="5"
+                                  placeholder="Bulgular, ateş, kilo, genel durum..."></textarea>
+                        <span asp-validation-for="Form.ExaminationNotes" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Form.Treatment" class="form-label"></label>
+                        <textarea asp-for="Form.Treatment" class="form-control" rows="4"
+                                  placeholder="Uygulanan tedavi, reçete edilen ilaçlar, kontrol tarihi..."></textarea>
+                        <span asp-validation-for="Form.Treatment" class="text-danger small"></span>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-success">Kaydet</button>
+                        <a asp-action="Details" asp-route-id="@a.Id" class="btn btn-outline-secondary">Vazgeç</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

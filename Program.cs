@@ -110,7 +110,7 @@ app.UseAuthorization();
 
 app.MapStaticAssets();
 
-// Admin paneli: /Admin/{controller}/{action}/{id?} (yalnızca Admin rolü erişebilir).
+// Paneller: /Admin/... (yalnızca Admin) ve /Veteriner/... (yalnızca Veteriner rolü).
 app.MapControllerRoute(
     name: "areas",
     pattern: "{area:exists}/{controller=Dashboard}/{action=Index}/{id?}")

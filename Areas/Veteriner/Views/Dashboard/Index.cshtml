@@ -1,0 +1,105 @@
+@model VetDashboardDto
+@{
+    ViewData["Title"] = "Veteriner Paneli";
+    var vet = Model.Veterinarian;
+}
+
+<div class="mb-3">
+    <h1 class="h3 mb-0">Hoş geldiniz, @vet.FullName</h1>
+    <div class="text-muted small">@vet.Specialization · @vet.Clinic?.Name · @DateTime.Today.ToString("dd MMMM yyyy, dddd")</div>
+</div>
+
+@if (!vet.IsActive)
+{
+    <div class="alert alert-secondary">Kaydınız şu an <strong>pasif</strong>; yeni randevu alınamaz. Mevcut randevularınızı yönetebilirsiniz.</div>
+}
+
+<div class="row g-3 mb-4">
+    @{
+        var cards = new[]
+        {
+            (Title: "Bugünkü randevu", Count: Model.TodayCount, Color: "primary", Period: "today", Status: (AppointmentStatus?)null),
+            (Title: "Onay bekleyen", Count: Model.PendingCount, Color: "warning", Period: "upcoming", Status: (AppointmentStatus?)AppointmentStatus.Beklemede),
+            (Title: "Yaklaşan onaylı", Count: Model.UpcomingConfirmedCount, Color: "info", Period: "upcoming", Status: (AppointmentStatus?)AppointmentStatus.Onaylandi),
+            (Title: "Tamamlanmayı bekleyen", Count: Model.AwaitingCompletionCount, Color: "danger", Period: "all", Status: (AppointmentStatus?)AppointmentStatus.Onaylandi),
+            (Title: "Muayene notu eksik", Count: Model.AwaitingExaminationCount, Color: "success", Period: "all", Status: (AppointmentStatus?)AppointmentStatus.Tamamlandi),
+        };
+    }
+    @foreach (var c in cards)
+    {
+        <div class="col-sm-6 col-lg">
+            <div class="card stat-card shadow-sm border-0 border-start border-4 border-@c.Color h-100">
+                <div class="card-body">
+                    <div class="text-muted small">@c.Title</div>
+                    <div class="display-6">@c.Count</div>
+                </div>
+                <div class="card-footer bg-transparent border-0 pt-0">
+                    <a asp-controller="Appointments" asp-action="Index" asp-route-Period="@c.Period" asp-route-Status="@((int?)c.Status)" class="small">Listele →</a>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-white fw-semibold">Bugünün Programı</div>
+            @if (Model.TodayAppointments.Count == 0)
+            {
+                <div class="card-body text-muted">Bugün için randevunuz yok.</div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr><th>Saat</th><th>Hasta</th><th>Hizmet</th><th>Durum</th><th></th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var a in Model.TodayAppointments)
+                            {
+                                <tr>
+                                    <td class="text-nowrap">@a.StartTime.ToString("HH:mm") - @a.EndTime.ToString("HH:mm")</td>
+                                    <td><a asp-controller="Appointments" asp-action="Details" asp-route-id="@a.Id">@a.Pet?.Name</a> <span class="small text-muted">(@a.Pet?.Species)</span></td>
+                                    <td>@a.ServiceItem?.Name</td>
+                                    <td><partial name="_StatusBadge" model="a.Status" /></td>
+                                    <td class="table-actions"><partial name="_AppointmentActions" model="a" /></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-white fw-semibold d-flex justify-content-between">
+                <span>Onay Bekleyen Randevular</span>
+                <a asp-controller="Appointments" asp-action="Index" asp-route-Period="upcoming" asp-route-Status="@((int)AppointmentStatus.Beklemede)" class="small">Tümü</a>
+            </div>
+            @if (Model.PendingAppointments.Count == 0)
+            {
+                <div class="card-body text-muted">Onay bekleyen randevu yok.</div>
+            }
+            else
+            {
+                <ul class="list-group list-group-flush">
+                    @foreach (var a in Model.PendingAppointments)
+                    {
+                        <li class="list-group-item">
+                            <div class="d-flex justify-content-between align-items-start gap-2">
+                                <div>
+                                    <a asp-controller="Appointments" asp-action="Details" asp-route-id="@a.Id" class="fw-semibold">@a.Pet?.Name</a>
+                                    <div class="small text-muted">@a.StartTime.ToString("dd.MM.yyyy HH:mm") · @a.ServiceItem?.Name</div>
+                                </div>
+                                <partial name="_AppointmentActions" model="a" />
+                            </div>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    </div>
+</div>

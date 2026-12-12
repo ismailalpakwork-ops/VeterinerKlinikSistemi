@@ -50,6 +50,30 @@ public class Appointment : IValidatableObject
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
+    // ---------------------------------------------------------------- Veteriner tarafı
+
+    /// <summary>Veterinerin randevuyu reddetme / iptal etme gerekçesi (opsiyonel).</summary>
+    [StringLength(300, ErrorMessage = "İptal gerekçesi en fazla 300 karakter olabilir.")]
+    [Display(Name = "İptal / Ret Gerekçesi")]
+    public string? CancellationReason { get; set; }
+
+    /// <summary>Muayene notu. Yalnızca "Tamamlandı" durumundaki randevuya, randevunun veterineri tarafından girilir.</summary>
+    [StringLength(2000, ErrorMessage = "Muayene notu en fazla 2000 karakter olabilir.")]
+    [Display(Name = "Muayene Notu")]
+    public string? ExaminationNotes { get; set; }
+
+    [StringLength(500, ErrorMessage = "Teşhis en fazla 500 karakter olabilir.")]
+    [Display(Name = "Teşhis")]
+    public string? Diagnosis { get; set; }
+
+    [StringLength(1000, ErrorMessage = "Tedavi özeti en fazla 1000 karakter olabilir.")]
+    [Display(Name = "Tedavi Özeti")]
+    public string? Treatment { get; set; }
+
+    /// <summary>Muayene kaydının son güncellenme zamanı (yerel saat).</summary>
+    [Display(Name = "Muayene Kaydı Zamanı")]
+    public DateTime? ExaminedAt { get; set; }
+
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
         if (EndTime != default && EndTime <= StartTime)

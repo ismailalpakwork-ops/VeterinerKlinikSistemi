@@ -1,0 +1,64 @@
+@*
+    Randevu satırı/detayı için işlem butonları. Butonların görünmesi yalnızca kolaylıktır;
+    asıl durum ve sahiplik kontrolü Service katmanında yapılır.
+*@
+@model Appointment
+@{
+    var now = DateTime.Now;
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+    var rejectLabel = Model.Status == AppointmentStatus.Beklemede ? "Reddet" : "İptal Et";
+}
+<div class="d-flex flex-wrap gap-1 justify-content-end">
+    @if (Model.Status == AppointmentStatus.Beklemede && Model.StartTime > now)
+    {
+        <form asp-area="Veteriner" asp-controller="Appointments" asp-action="Confirm" asp-route-id="@Model.Id" method="post" class="d-inline">
+            <input type="hidden" name="returnUrl" value="@returnUrl" />
+            <button type="submit" class="btn btn-sm btn-success">Onayla</button>
+        </form>
+    }
+    @if (Model.Status is AppointmentStatus.Beklemede or AppointmentStatus.Onaylandi)
+    {
+        <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#reject-@Model.Id">@rejectLabel</button>
+    }
+    @if (Model.Status == AppointmentStatus.Onaylandi && Model.StartTime <= now)
+    {
+        <form asp-area="Veteriner" asp-controller="Appointments" asp-action="Complete" asp-route-id="@Model.Id" method="post" class="d-inline">
+            <button type="submit" class="btn btn-sm btn-primary">Tamamla</button>
+        </form>
+    }
+    @if (Model.Status == AppointmentStatus.Tamamlandi)
+    {
+        <a asp-area="Veteriner" asp-controller="Appointments" asp-action="Examination" asp-route-id="@Model.Id"
+           class="btn btn-sm @(Model.ExaminationNotes is null ? "btn-warning" : "btn-outline-secondary")">
+            @(Model.ExaminationNotes is null ? "Muayene Notu Gir" : "Muayeneyi Düzenle")
+        </a>
+    }
+</div>
+
+@if (Model.Status is AppointmentStatus.Beklemede or AppointmentStatus.Onaylandi)
+{
+    <div class="modal fade text-start" id="reject-@Model.Id" tabindex="-1" aria-labelledby="reject-title-@Model.Id" aria-hidden="true">
+        <div class="modal-dialog">
+            <form asp-area="Veteriner" asp-controller="Appointments" asp-action="Reject" asp-route-id="@Model.Id" method="post" class="modal-content">
+                <input type="hidden" name="returnUrl" value="@returnUrl" />
+                <div class="modal-header">
+                    <h2 class="modal-title h5" id="reject-title-@Model.Id">Randevuyu @rejectLabel.ToLower()</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="mb-2">
+                        <strong>@Model.Pet?.Name</strong> — @Model.StartTime.ToString("dd.MM.yyyy HH:mm")
+                        (@Model.ServiceItem?.Name)
+                    </p>
+                    <label for="reason-@Model.Id" class="form-label">Gerekçe (opsiyonel)</label>
+                    <textarea id="reason-@Model.Id" name="reason" class="form-control" rows="3" maxlength="300"
+                              placeholder="Örn. Hekim izinli, lütfen başka bir saat seçiniz."></textarea>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Vazgeç</button>
+                    <button type="submit" class="btn btn-danger">@rejectLabel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+}

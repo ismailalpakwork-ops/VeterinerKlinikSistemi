@@ -1,0 +1,78 @@
+@model Veterinarian
+@{
+    ViewData["Title"] = "Çalışma Saatlerim";
+    var byDay = Model.Availabilities.ToLookup(a => a.DayOfWeek);
+    var clinic = Model.Clinic;
+    var weeklyMinutes = Model.Availabilities.Sum(a => (a.EndTime - a.StartTime).TotalMinutes);
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h1 class="h3 mb-0">Çalışma Saatlerim</h1>
+        <div class="text-muted small">
+            @clinic?.Name · klinik açık: @clinic?.OpeningTime.ToString("HH:mm") - @clinic?.ClosingTime.ToString("HH:mm")
+        </div>
+    </div>
+    <span class="badge text-bg-light border fs-6 fw-normal">Haftalık toplam: @((weeklyMinutes / 60).ToString("0.#")) saat</span>
+</div>
+
+<div class="alert alert-info small">
+    Randevu için boş saatler bu haftalık aralıklar, kliniğin açık olduğu saatler ve mevcut randevularınız üzerinden hesaplanır.
+    Çalışma saatlerinizi değiştirmek için klinik yöneticisi ile iletişime geçiniz.
+</div>
+
+@if (Model.Availabilities.Count == 0)
+{
+    <div class="alert alert-warning">Tanımlı çalışma aralığınız yok; bu nedenle sizden randevu alınamaz.</div>
+}
+
+<div class="card shadow-sm border-0 mb-3">
+    <div class="table-responsive">
+        <table class="table table-bordered text-center align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    @foreach (var day in DisplayHelpers.WeekDays)
+                    {
+                        <th style="width: 14.28%" class="@(day == DateTime.Today.DayOfWeek ? "table-primary" : "")">@day.ToTurkish()</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    @foreach (var day in DisplayHelpers.WeekDays)
+                    {
+                        <td class="@(byDay[day].Any() ? "" : "bg-light text-muted")">
+                            @foreach (var a in byDay[day].OrderBy(x => x.StartTime))
+                            {
+                                <div class="my-1">
+                                    <span class="badge text-bg-success fs-6 fw-normal">@a.StartTime.ToString("HH:mm") - @a.EndTime.ToString("HH:mm")</span>
+                                </div>
+                            }
+                            @if (!byDay[day].Any())
+                            {
+                                <span class="small">Kapalı</span>
+                            }
+                        </td>
+                    }
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card shadow-sm border-0">
+    <div class="card-header bg-white fw-semibold">Verebildiğim Hizmetler</div>
+    <div class="card-body">
+        @if (Model.ServiceItems.Count == 0)
+        {
+            <span class="text-muted">Size atanmış hizmet yok.</span>
+        }
+        else
+        {
+            @foreach (var s in Model.ServiceItems)
+            {
+                <span class="badge text-bg-light border me-1 mb-1 fw-normal">@s.Name (@s.DurationMinutes dk)</span>
+            }
+        }
+    </div>
+</div>

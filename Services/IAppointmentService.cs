@@ -28,4 +28,28 @@ public interface IAppointmentService
     Task<ServiceResult> UpdateStatusAsync(int id, AppointmentStatus newStatus);
     Task<ServiceResult> CancelAsync(int id);
     Task<ServiceResult> DeleteAsync(int id);
+
+    // ---------------------------------------------------------------- Veteriner paneli
+    // Bu metotlar YALNIZCA giriş yapan veterinerin kendi randevularıyla çalışır
+    // (Appointment.VeterinarianId == hesabına bağlı veteriner kaydı). Başka bir hekimin
+    // randevusunun Id'si verilirse kayıt hiç yokmuş gibi NotFound döner (IDOR koruması).
+
+    /// <summary>Hekimin kendi randevuları; filtredeki VeterinarianId yok sayılır.</summary>
+    Task<ServiceResult<List<Appointment>>> GetMyVetAppointmentsAsync(AppointmentFilter? filter = null);
+
+    Task<ServiceResult<Appointment>> GetMyVetAppointmentByIdAsync(int id);
+
+    Task<ServiceResult<VetDashboardDto>> GetMyVetDashboardAsync();
+
+    /// <summary>Beklemede → Onaylandı. Saati geçmiş randevu onaylanamaz.</summary>
+    Task<ServiceResult> ConfirmAsync(int id);
+
+    /// <summary>Beklemede / Onaylandı → İptal Edildi (ret). Gerekçe opsiyoneldir.</summary>
+    Task<ServiceResult> RejectAsync(int id, string? reason);
+
+    /// <summary>Onaylandı → Tamamlandı. Randevu saati gelmeden yapılamaz.</summary>
+    Task<ServiceResult> CompleteAsync(int id);
+
+    /// <summary>Tamamlanmış randevuya muayene notu, teşhis ve tedavi özeti girer / günceller.</summary>
+    Task<ServiceResult> SaveExaminationAsync(int id, ExaminationDto dto);
 }

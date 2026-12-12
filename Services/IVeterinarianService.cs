@@ -18,6 +18,12 @@ public interface IVeterinarianService
     Task<int?> GetCurrentVeterinarianIdAsync();
 
     /// <summary>
+    /// Giriş yapan veterinerin kendi kaydı (klinik, çalışma saatleri ve hizmetleriyle).
+    /// Id dışarıdan alınmadığı için başka bir hekimin kaydı bu yolla okunamaz.
+    /// </summary>
+    Task<Veterinarian?> GetCurrentVeterinarianAsync();
+
+    /// <summary>
     /// Veteriner kaydı oluşturur. <paramref name="serviceItemIds"/> verebildiği hizmetlerdir (aynı klinikten olmalı).
     /// <paramref name="newAccount"/> verilirse "Veteriner" rolünde yeni bir giriş hesabı açılıp kayda bağlanır.
     /// </summary>
