@@ -1,0 +1,108 @@
+@model Appointment
+@{
+    ViewData["Title"] = "Randevu Detayı";
+    var vet = Model.Veterinarian;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h1 class="h3 mb-0">Randevu #@Model.Id</h1>
+        <div class="text-muted small">@Model.StartTime.ToString("dd.MM.yyyy dddd, HH:mm") - @Model.EndTime.ToString("HH:mm")</div>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+        <partial name="_StatusBadge" model="Model.Status" />
+        <partial name="_CancelButton" model="Model" />
+    </div>
+</div>
+
+@switch (Model.Status)
+{
+    case AppointmentStatus.Beklemede:
+        <div class="alert alert-warning py-2">Randevu talebiniz veteriner hekimin onayını bekliyor.</div>
+        break;
+    case AppointmentStatus.Onaylandi when Model.StartTime > DateTime.Now:
+        <div class="alert alert-primary py-2">Randevunuz onaylandı. Lütfen randevu saatinden birkaç dakika önce klinikte olunuz.</div>
+        break;
+    case AppointmentStatus.IptalEdildi:
+        <div class="alert alert-secondary py-2">Bu randevu iptal edildi. @Model.CancellationReason</div>
+        break;
+}
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-white fw-semibold">Randevu Bilgileri</div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Hayvan</dt>
+                    <dd class="col-sm-8"><a asp-controller="Pets" asp-action="Details" asp-route-id="@Model.PetId">@Model.Pet?.Name</a> <span class="small text-muted">@Model.Pet?.Species</span></dd>
+                    <dt class="col-sm-4">Hizmet</dt>
+                    <dd class="col-sm-8">@Model.ServiceItem?.Name <span class="small text-muted">(@Model.ServiceItem?.DurationMinutes dk · @Model.ServiceItem?.Price.ToString("N2") ₺)</span></dd>
+                    <dt class="col-sm-4">Şikayet / Not</dt>
+                    <dd class="col-sm-8">@(Model.Notes ?? "—")</dd>
+                    <dt class="col-sm-4">Oluşturulma</dt>
+                    <dd class="col-sm-8">@Model.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-white fw-semibold">Veteriner ve Klinik</div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Veteriner</dt>
+                    <dd class="col-sm-8">@vet?.FullName <div class="small text-muted">@vet?.Specialization</div></dd>
+                    <dt class="col-sm-4">Klinik</dt>
+                    <dd class="col-sm-8">@vet?.Clinic?.Name</dd>
+                    <dt class="col-sm-4">Adres</dt>
+                    <dd class="col-sm-8">@vet?.Clinic?.Address</dd>
+                    <dt class="col-sm-4">Telefon</dt>
+                    <dd class="col-sm-8">@vet?.Clinic?.Phone</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+
+    @if (Model.Status == AppointmentStatus.Tamamlandi)
+    {
+        <div class="col-12">
+            <div class="card shadow-sm border-0 border-start border-4 border-success">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <span class="fw-semibold">🩺 Muayene Özeti</span>
+                    @if (Model.ExaminedAt is { } at)
+                    {
+                        <span class="small text-muted">Kayıt: @at.ToString("dd.MM.yyyy HH:mm")</span>
+                    }
+                </div>
+                <div class="card-body">
+                    @if (Model.Diagnosis is null)
+                    {
+                        <p class="text-muted mb-0">Muayene tamamlandı; veteriner hekim henüz muayene özetini girmedi.</p>
+                    }
+                    else
+                    {
+                        <dl class="row mb-0">
+                            <dt class="col-sm-2">Teşhis</dt>
+                            <dd class="col-sm-10">@Model.Diagnosis</dd>
+                            <dt class="col-sm-2">Muayene Notu</dt>
+                            <dd class="col-sm-10" style="white-space: pre-line">@Model.ExaminationNotes</dd>
+                            <dt class="col-sm-2">Tedavi Özeti</dt>
+                            <dd class="col-sm-10" style="white-space: pre-line">@(Model.Treatment ?? "—")</dd>
+                        </dl>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<div class="mt-3 d-flex gap-2">
+    <a asp-action="Index" class="btn btn-outline-secondary">← Randevularım</a>
+    @if (Model.Status is AppointmentStatus.Tamamlandi or AppointmentStatus.IptalEdildi)
+    {
+        <a asp-action="Create" asp-route-petId="@Model.PetId" class="btn btn-outline-primary">Yeni Randevu Al</a>
+    }
+</div>
+
+<partial name="_CancelModal" />

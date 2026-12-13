@@ -23,4 +23,21 @@ public interface IPetService
     Task<ServiceResult<Pet>> CreateAsync(Pet pet);
     Task<ServiceResult> UpdateAsync(Pet pet);
     Task<ServiceResult> DeleteAsync(int id);
+
+    // ---------------------------------------------------------------- Üye paneli ("Hayvanlarım")
+    // Bu metotlar rolden bağımsız olarak YALNIZCA giriş yapan kullanıcının sahibi olduğu
+    // hayvanlarla çalışır (Pet.OwnerId == UserId). Admin veya veteriner olsa bile başkasının
+    // hayvanı bu kapsamda görünmez; başka bir Id verilirse kayıt hiç yokmuş gibi NotFound döner.
+
+    Task<List<Pet>> GetMyPetsAsync();
+
+    /// <summary>Kendi hayvanı; aşı kayıtları (yeniden eskiye) ve uygulayan veterinerle birlikte.</summary>
+    Task<ServiceResult<Pet>> GetMyPetByIdAsync(int id);
+
+    Task<List<int>> GetMyPetIdsAsync();
+
+    /// <summary>Sahip her zaman giriş yapan kullanıcıdır; istekteki OwnerId yok sayılır.</summary>
+    Task<ServiceResult<Pet>> CreateMyPetAsync(Pet pet);
+
+    Task<ServiceResult> UpdateMyPetAsync(Pet pet);
 }

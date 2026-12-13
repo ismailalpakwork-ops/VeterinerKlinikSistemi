@@ -130,8 +130,28 @@ public class VaccineService : IVaccineService
             petIds = await _petService.GetAccessiblePetIdsAsync();
         }
 
+        return ServiceResult<List<VaccineScheduleItemDto>>.Success(await BuildScheduleAsync(petIds, daysAhead));
+    }
+
+    public async Task<ServiceResult<List<VaccineScheduleItemDto>>> GetMyScheduleAsync(int? petId = null, int daysAhead = 30)
+    {
+        var myPetIds = await _petService.GetMyPetIdsAsync();
+
+        if (petId is not null)
+        {
+            if (!myPetIds.Contains(petId.Value))
+                return ServiceResult<List<VaccineScheduleItemDto>>.NotFound(PetNotFound);
+            myPetIds = [petId.Value];
+        }
+
+        return ServiceResult<List<VaccineScheduleItemDto>>.Success(await BuildScheduleAsync(myPetIds, daysAhead));
+    }
+
+    /// <summary>Verilen (yetki kontrolü yapılmış) hayvanların yaklaşan ve gecikmiş aşıları.</summary>
+    private async Task<List<VaccineScheduleItemDto>> BuildScheduleAsync(List<int> petIds, int daysAhead)
+    {
         if (petIds.Count == 0)
-            return ServiceResult<List<VaccineScheduleItemDto>>.Success([]);
+            return [];
 
         daysAhead = Math.Clamp(daysAhead, 1, MaxDaysAhead);
         var today = DateOnly.FromDateTime(DateTime.Today);
@@ -169,7 +189,7 @@ public class VaccineService : IVaccineService
             .ThenBy(i => i.PetName)
             .ToList();
 
-        return ServiceResult<List<VaccineScheduleItemDto>>.Success(schedule);
+        return schedule;
     }
 
     private async Task<ServiceResult> ValidateAsync(VaccineRecord record)

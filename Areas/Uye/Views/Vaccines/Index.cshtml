@@ -1,0 +1,75 @@
+@model VaccineScheduleViewModel
+@{
+    ViewData["Title"] = "Aşı Takvimi";
+    var overdue = Model.Items.Count(i => i.IsOverdue);
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h1 class="h3 mb-0">💉 Aşı Takvimi</h1>
+        <div class="text-muted small">Her aşının en son uygulamasına göre sıradaki doz tarihleri</div>
+    </div>
+    <form method="get" class="d-flex flex-wrap gap-2">
+        <select name="petId" class="form-select form-select-sm w-auto" onchange="this.form.submit()" aria-label="Hayvan">
+            <option value="">Tüm hayvanlarım</option>
+            @foreach (var p in Model.Pets)
+            {
+                <option value="@p.Id" selected="@(Model.PetId == p.Id)">@p.Name</option>
+            }
+        </select>
+        <select name="days" class="form-select form-select-sm w-auto" onchange="this.form.submit()" aria-label="Zaman aralığı">
+            @foreach (var d in Model.Ranges)
+            {
+                <option value="@d" selected="@(Model.Days == d)">Önümüzdeki @d gün</option>
+            }
+        </select>
+        <noscript><button type="submit" class="btn btn-sm btn-primary">Göster</button></noscript>
+    </form>
+</div>
+
+@if (overdue > 0)
+{
+    <div class="alert alert-danger py-2">
+        <strong>@overdue</strong> aşı dozunun tarihi geçmiş. Lütfen en kısa sürede
+        <a asp-controller="Appointments" asp-action="Create" class="alert-link">aşı randevusu alın</a>.
+    </div>
+}
+
+@if (Model.Items.Count == 0)
+{
+    <div class="alert alert-info">Seçilen aralıkta yapılması gereken aşı bulunmuyor.</div>
+}
+else
+{
+    <div class="card shadow-sm border-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Sonraki Doz</th>
+                        <th>Hayvan</th>
+                        <th>Aşı</th>
+                        <th>Son Uygulama</th>
+                        <th>Durum</th>
+                        <th class="text-end"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var v in Model.Items)
+                    {
+                        <tr class="@(v.IsOverdue ? "table-danger" : "")">
+                            <td class="text-nowrap fw-semibold">@v.NextDueDate.ToString("dd.MM.yyyy")</td>
+                            <td><a asp-controller="Pets" asp-action="Details" asp-route-id="@v.PetId">@v.PetName</a> <span class="small text-muted">@v.Species</span></td>
+                            <td>@v.VaccineName</td>
+                            <td>@v.LastAppliedDate.ToString("dd.MM.yyyy")</td>
+                            <td><partial name="_VaccineDueBadge" model="v" /></td>
+                            <td class="table-actions">
+                                <a asp-controller="Appointments" asp-action="Create" asp-route-petId="@v.PetId" class="btn btn-sm btn-outline-primary">Randevu Al</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

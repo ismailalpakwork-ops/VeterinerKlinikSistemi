@@ -181,14 +181,35 @@ public class AppointmentService : IAppointmentService
         if (userId is null || !(_currentUser.IsAdmin || _currentUser.IsMember))
             return ServiceResult<Appointment>.Forbidden("Randevuyu yalnızca hayvan sahibi üyeler veya yönetici oluşturabilir.");
 
+        // Admin herhangi bir hayvana, üye yalnızca kendi hayvanına randevu alabilir.
+        var pets = _currentUser.IsAdmin ? _context.Pets : _context.Pets.Where(p => p.OwnerId == userId);
+        var appointment = await CreateCoreAsync(dto, pets);
+        return appointment.Succeeded ? await GetByIdAsync(appointment.Data!.Id) : appointment;
+    }
+
+    public async Task<ServiceResult<Appointment>> CreateOwnerAppointmentAsync(AppointmentCreateDto dto)
+    {
+        var userId = _currentUser.UserId;
+        if (userId is null)
+            return ServiceResult<Appointment>.Forbidden("Randevu almak için giriş yapmalısınız.");
+
+        // Rol ne olursa olsun yalnızca kullanıcının sahibi olduğu hayvanlar seçilebilir.
+        var appointment = await CreateCoreAsync(dto, _context.Pets.Where(p => p.OwnerId == userId));
+        return appointment.Succeeded ? await GetOwnerAppointmentByIdAsync(appointment.Data!.Id) : appointment;
+    }
+
+    /// <summary>
+    /// Randevu oluşturmanın ortak iş kuralları. <paramref name="allowedPets"/>, çağıranın randevu
+    /// alabileceği hayvanlardır; kapsam dışındaki PetId için NotFound döner (IDOR).
+    /// </summary>
+    private async Task<ServiceResult<Appointment>> CreateCoreAsync(AppointmentCreateDto dto, IQueryable<Pet> allowedPets)
+    {
         var validation = EntityValidator.Validate(dto);
         if (!validation.Succeeded)
             return ServiceResult<Appointment>.From(validation);
 
-        // 1) Sahiplik: üye yalnızca kendi hayvanına randevu alabilir (IDOR).
-        var petExists = await _context.Pets.AnyAsync(p =>
-            p.Id == dto.PetId && (_currentUser.IsAdmin || p.OwnerId == userId));
-        if (!petExists)
+        // 1) Sahiplik: hayvan çağıranın kapsamında mı?
+        if (!await allowedPets.AnyAsync(p => p.Id == dto.PetId))
             return ServiceResult<Appointment>.NotFound("Hayvan bulunamadı.");
 
         // 2) Veteriner ve hizmet aktif mi, aynı klinikte mi?
@@ -243,7 +264,7 @@ public class AppointmentService : IAppointmentService
             "Randevu oluşturuldu: #{Id} Veteriner={VetId} {Start:g}-{End:t}",
             appointment.Id, appointment.VeterinarianId, start, end);
 
-        return await GetByIdAsync(appointment.Id);
+        return ServiceResult<Appointment>.Success(appointment);
     }
 
     // ================================================================ Durum yönetimi
@@ -521,6 +542,96 @@ public class AppointmentService : IAppointmentService
         _logger.LogInformation("Muayene kaydı girildi: Randevu #{Id} Veteriner={VetId}", id, appointment.VeterinarianId);
         return ServiceResult.Success();
     }
+
+    // ================================================================ Üye paneli (hayvan sahibi)
+
+    /// <summary>Kullanıcının kendi hayvanlarına ait randevular (rolden bağımsız).</summary>
+    private IQueryable<Appointment> OwnerScope()
+    {
+        var userId = _currentUser.UserId;
+        return userId is null
+            ? _context.Appointments.Where(_ => false)
+            : _context.Appointments.Where(a => a.Pet!.OwnerId == userId);
+    }
+
+    public Task<List<Appointment>> GetOwnerAppointmentsAsync(AppointmentFilter? filter = null) =>
+        ApplyFilter(OwnerScope(), filter ?? new AppointmentFilter())
+            .AsNoTracking()
+            .IncludeDetails()
+            .OrderByDescending(a => a.StartTime)
+            .ToListAsync();
+
+    public async Task<ServiceResult<Appointment>> GetOwnerAppointmentByIdAsync(int id)
+    {
+        var appointment = await OwnerScope()
+            .AsNoTracking()
+            .IncludeDetails()
+            .FirstOrDefaultAsync(a => a.Id == id);
+
+        return appointment is null
+            ? ServiceResult<Appointment>.NotFound(AppointmentNotFound)
+            : ServiceResult<Appointment>.Success(appointment);
+    }
+
+    public async Task<OwnerDashboardDto> GetOwnerDashboardAsync()
+    {
+        var query = OwnerScope();
+        var now = DateTime.Now;
+        var userId = _currentUser.UserId;
+
+        return new OwnerDashboardDto
+        {
+            PetCount = userId is null ? 0 : await _context.Pets.CountAsync(p => p.OwnerId == userId),
+            PendingCount = await query.CountAsync(a => a.Status == AppointmentStatus.Beklemede && a.StartTime > now),
+            UpcomingConfirmedCount = await query.CountAsync(a => a.Status == AppointmentStatus.Onaylandi && a.StartTime > now),
+            CompletedCount = await query.CountAsync(a => a.Status == AppointmentStatus.Tamamlandi),
+            UpcomingAppointments = await query
+                .AsNoTracking()
+                .IncludeDetails()
+                .Where(a => a.StartTime > now &&
+                            (a.Status == AppointmentStatus.Beklemede || a.Status == AppointmentStatus.Onaylandi))
+                .OrderBy(a => a.StartTime)
+                .Take(5)
+                .ToListAsync(),
+            RecentExaminations = await query
+                .AsNoTracking()
+                .IncludeDetails()
+                .Where(a => a.Status == AppointmentStatus.Tamamlandi && a.Diagnosis != null)
+                .OrderByDescending(a => a.StartTime)
+                .Take(3)
+                .ToListAsync()
+        };
+    }
+
+    public async Task<ServiceResult> CancelOwnerAppointmentAsync(int id, string? reason)
+    {
+        reason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
+        if (reason is { Length: > OwnerCancelReasonMaxLength })
+            return ServiceResult.Invalid($"İptal nedeni en fazla {OwnerCancelReasonMaxLength} karakter olabilir.");
+
+        var appointment = await OwnerScope().FirstOrDefaultAsync(a => a.Id == id);
+        if (appointment is null)
+            return ServiceResult.NotFound(AppointmentNotFound);
+
+        if (appointment.Status is not (AppointmentStatus.Beklemede or AppointmentStatus.Onaylandi))
+            return ServiceResult.Invalid("Yalnızca bekleyen veya onaylanmış randevular iptal edilebilir.");
+
+        if (appointment.StartTime <= DateTime.Now)
+            return ServiceResult.Invalid("Saati gelmiş veya geçmiş bir randevu iptal edilemez.");
+
+        // İptal edilen randevu çakışma hesabından düşer; saat başka hastalar için tekrar boşalır.
+        appointment.Status = AppointmentStatus.IptalEdildi;
+        appointment.CancellationReason = reason is null
+            ? "Hayvan sahibi tarafından iptal edildi."
+            : $"Hayvan sahibi tarafından iptal edildi: {reason}";
+        await _context.SaveChangesAsync();
+
+        _logger.LogInformation("Randevu hayvan sahibi tarafından iptal edildi: #{Id}", id);
+        return ServiceResult.Success();
+    }
+
+    /// <summary>"Hayvan sahibi tarafından iptal edildi: " ön eki ile birlikte 300 karakter sınırına sığar.</summary>
+    public const int OwnerCancelReasonMaxLength = 250;
 
     // ================================================================ Yardımcılar
 

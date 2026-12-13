@@ -219,6 +219,15 @@ public class VeterinarianService : IVeterinarianService
             .ToList();
     }
 
+    public Task<List<Veterinarian>> GetBookableForServiceAsync(int serviceItemId) =>
+        _context.Veterinarians
+            .AsNoTracking()
+            .Include(v => v.Clinic)
+            .Where(v => v.IsActive && v.Clinic!.IsActive)
+            .Where(v => v.ServiceItems.Any(s => s.Id == serviceItemId && s.IsActive && s.ClinicId == v.ClinicId))
+            .OrderBy(v => v.FullName)
+            .ToListAsync();
+
     public Task<bool> CanProvideServiceAsync(int veterinarianId, int serviceItemId) =>
         _context.Veterinarians
             .Where(v => v.Id == veterinarianId)

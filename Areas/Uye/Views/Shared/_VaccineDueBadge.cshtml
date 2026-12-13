@@ -1,0 +1,17 @@
+@model VaccineScheduleItemDto
+@if (Model.IsOverdue)
+{
+    <span class="badge text-bg-danger">@(-Model.DaysRemaining) gün gecikti</span>
+}
+else if (Model.DaysRemaining == 0)
+{
+    <span class="badge text-bg-warning">Bugün</span>
+}
+else if (Model.DaysRemaining <= 14)
+{
+    <span class="badge text-bg-warning">@Model.DaysRemaining gün kaldı</span>
+}
+else
+{
+    <span class="badge text-bg-light border">@Model.DaysRemaining gün kaldı</span>
+}

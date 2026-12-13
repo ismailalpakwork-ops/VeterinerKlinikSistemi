@@ -57,6 +57,15 @@ public class PetService : IPetService
             : _context.Pets.Where(p => p.OwnerId == userId);
     }
 
+    /// <summary>Üye paneli kapsamı: rolden bağımsız olarak yalnızca kullanıcının kendi hayvanları.</summary>
+    private IQueryable<Pet> MyPets()
+    {
+        var userId = _currentUser.UserId;
+        return userId is null
+            ? _context.Pets.Where(_ => false)
+            : _context.Pets.Where(p => p.OwnerId == userId);
+    }
+
     public async Task<List<Pet>> GetAccessiblePetsAsync()
     {
         var query = await ViewablePetsAsync();
@@ -114,26 +123,15 @@ public class PetService : IPetService
             ownerId = pet.OwnerId;
         }
 
-        var entity = new Pet
-        {
-            Name = pet.Name.Trim(),
-            Species = pet.Species.Trim(),
-            Breed = pet.Breed?.Trim(),
-            Gender = pet.Gender,
-            BirthDate = pet.BirthDate,
-            WeightKg = pet.WeightKg,
-            Notes = pet.Notes?.Trim(),
-            OwnerId = ownerId
-        };
-
-        _context.Pets.Add(entity);
-        await _context.SaveChangesAsync();
-        return ServiceResult<Pet>.Success(entity);
+        return await AddPetAsync(pet, ownerId);
     }
 
-    public async Task<ServiceResult> UpdateAsync(Pet pet)
+    public Task<ServiceResult> UpdateAsync(Pet pet) => UpdateInScopeAsync(EditablePets(), pet);
+
+    /// <summary>Güncellenecek kayıt yalnızca verilen kapsam içinde aranır (kapsam dışı → NotFound).</summary>
+    private async Task<ServiceResult> UpdateInScopeAsync(IQueryable<Pet> scope, Pet pet)
     {
-        var entity = await EditablePets().FirstOrDefaultAsync(p => p.Id == pet.Id);
+        var entity = await scope.FirstOrDefaultAsync(p => p.Id == pet.Id);
         if (entity is null)
             return ServiceResult.NotFound(PetNotFound);
 
@@ -172,5 +170,65 @@ public class PetService : IPetService
         _context.Pets.Remove(entity); // Aşı ve randevu kayıtları cascade ile silinir.
         await _context.SaveChangesAsync();
         return ServiceResult.Success();
+    }
+
+    // ================================================================ Üye paneli
+
+    public Task<List<Pet>> GetMyPetsAsync() =>
+        MyPets()
+            .AsNoTracking()
+            .OrderBy(p => p.Name)
+            .ToListAsync();
+
+    public async Task<ServiceResult<Pet>> GetMyPetByIdAsync(int id)
+    {
+        var pet = await MyPets()
+            .AsNoTracking()
+            .Include(p => p.VaccineRecords.OrderByDescending(v => v.AppliedDate))
+                .ThenInclude(v => v.Veterinarian)
+            .FirstOrDefaultAsync(p => p.Id == id);
+
+        return pet is null
+            ? ServiceResult<Pet>.NotFound(PetNotFound)
+            : ServiceResult<Pet>.Success(pet);
+    }
+
+    public Task<List<int>> GetMyPetIdsAsync() => MyPets().Select(p => p.Id).ToListAsync();
+
+    public async Task<ServiceResult<Pet>> CreateMyPetAsync(Pet pet)
+    {
+        var userId = _currentUser.UserId;
+        if (userId is null)
+            return ServiceResult<Pet>.Forbidden("Hayvan eklemek için giriş yapmalısınız.");
+
+        var validation = EntityValidator.Validate(pet);
+        if (!validation.Succeeded)
+            return ServiceResult<Pet>.From(validation);
+
+        return await AddPetAsync(pet, userId);
+    }
+
+    public Task<ServiceResult> UpdateMyPetAsync(Pet pet) => UpdateInScopeAsync(MyPets(), pet);
+
+    // ================================================================ Yardımcı
+
+    /// <summary>Yeni kayıt yalnızca izin verilen alanlardan oluşturulur (mass assignment engeli).</summary>
+    private async Task<ServiceResult<Pet>> AddPetAsync(Pet pet, string ownerId)
+    {
+        var entity = new Pet
+        {
+            Name = pet.Name.Trim(),
+            Species = pet.Species.Trim(),
+            Breed = string.IsNullOrWhiteSpace(pet.Breed) ? null : pet.Breed.Trim(),
+            Gender = pet.Gender,
+            BirthDate = pet.BirthDate,
+            WeightKg = pet.WeightKg,
+            Notes = string.IsNullOrWhiteSpace(pet.Notes) ? null : pet.Notes.Trim(),
+            OwnerId = ownerId
+        };
+
+        _context.Pets.Add(entity);
+        await _context.SaveChangesAsync();
+        return ServiceResult<Pet>.Success(entity);
     }
 }

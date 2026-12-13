@@ -20,4 +20,10 @@ public interface IVaccineService
     /// "sonraki doz" tarihi dikkate alınır. petId verilmezse erişilebilen tüm hayvanlar.
     /// </summary>
     Task<ServiceResult<List<VaccineScheduleItemDto>>> GetScheduleAsync(int? petId = null, int daysAhead = 30);
+
+    /// <summary>
+    /// Üye paneli: yalnızca giriş yapan kullanıcının KENDİ hayvanlarının aşı takvimi (rolden bağımsız).
+    /// Başkasının hayvanının Id'si verilirse NotFound döner.
+    /// </summary>
+    Task<ServiceResult<List<VaccineScheduleItemDto>>> GetMyScheduleAsync(int? petId = null, int daysAhead = 30);
 }

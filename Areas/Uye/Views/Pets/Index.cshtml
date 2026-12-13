@@ -1,0 +1,48 @@
+@model List<Pet>
+@{
+    ViewData["Title"] = "Hayvanlarım";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <h1 class="h3 mb-0">Hayvanlarım</h1>
+    <a asp-action="Create" class="btn btn-primary">+ Yeni Hayvan Ekle</a>
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="alert alert-info">
+        Henüz kayıtlı bir hayvanınız yok. <a asp-action="Create" class="alert-link">İlk evcil hayvanınızı ekleyin</a>.
+    </div>
+}
+else
+{
+    <div class="row g-3">
+        @foreach (var p in Model)
+        {
+            <div class="col-sm-6 col-lg-4">
+                <div class="card shadow-sm border-0 h-100">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center gap-3 mb-2">
+                            <div class="pet-avatar">@p.SpeciesIcon()</div>
+                            <div>
+                                <h2 class="h5 mb-0">
+                                    <a asp-action="Details" asp-route-id="@p.Id" class="stretched-link text-decoration-none">@p.Name</a>
+                                </h2>
+                                <div class="small text-muted">@p.Species @(p.Breed is { } b ? $"· {b}" : "")</div>
+                            </div>
+                        </div>
+                        <div class="small text-muted">
+                            @p.Gender.GetDisplayName()
+                            @if (p.AgeText() is { } age) { <text>· @age</text> }
+                            @if (p.WeightKg is { } w) { <text>· @w.ToString("0.##") kg</text> }
+                        </div>
+                    </div>
+                    <div class="card-footer bg-transparent d-flex gap-2 position-relative" style="z-index: 2">
+                        <a asp-action="Edit" asp-route-id="@p.Id" class="btn btn-sm btn-outline-secondary">Düzenle</a>
+                        <a asp-controller="Appointments" asp-action="Create" asp-route-petId="@p.Id" class="btn btn-sm btn-outline-primary">Randevu Al</a>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

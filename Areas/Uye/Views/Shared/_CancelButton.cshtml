@@ -1,0 +1,6 @@
+@model Appointment
+@if (Model.CanOwnerCancel())
+{
+    <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#cancelModal"
+            data-id="@Model.Id" data-summary="@Model.Pet?.Name - @Model.StartTime.ToString("dd.MM.yyyy HH:mm")">İptal Et</button>
+}

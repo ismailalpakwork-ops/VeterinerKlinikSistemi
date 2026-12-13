@@ -49,6 +49,12 @@ public interface IVeterinarianService
     /// </summary>
     Task<List<UserAccountOptionDto>> GetLinkableUserAccountsAsync(int? veterinarianId = null);
 
+    /// <summary>
+    /// Randevu formu için: seçilen hizmeti verebilen, aktif ve kliniği aktif olan veterinerler.
+    /// Hizmet pasifse boş liste döner.
+    /// </summary>
+    Task<List<Veterinarian>> GetBookableForServiceAsync(int serviceItemId);
+
     /// <summary>Veteriner bu hizmeti verebiliyor mu? (Randevu oluştururken kontrol edilir.)</summary>
     Task<bool> CanProvideServiceAsync(int veterinarianId, int serviceItemId);
 

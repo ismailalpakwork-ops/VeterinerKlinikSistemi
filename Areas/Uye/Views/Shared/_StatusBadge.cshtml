@@ -1,0 +1,11 @@
+@model AppointmentStatus
+@{
+    var color = Model switch
+    {
+        AppointmentStatus.Beklemede => "warning",
+        AppointmentStatus.Onaylandi => "primary",
+        AppointmentStatus.Tamamlandi => "success",
+        _ => "secondary"
+    };
+}
+<span class="badge text-bg-@color">@Model.GetDisplayName()</span>

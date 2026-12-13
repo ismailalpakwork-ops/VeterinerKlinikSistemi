@@ -110,7 +110,8 @@ app.UseAuthorization();
 
 app.MapStaticAssets();
 
-// Paneller: /Admin/... (yalnızca Admin) ve /Veteriner/... (yalnızca Veteriner rolü).
+// Paneller: /Admin/... (yalnızca Admin), /Veteriner/... (yalnızca Veteriner rolü) ve
+// /Uye/... (giriş yapan her kullanıcının kendi hayvanları ve randevuları).
 app.MapControllerRoute(
     name: "areas",
     pattern: "{area:exists}/{controller=Dashboard}/{action=Index}/{id?}")

@@ -1,0 +1,105 @@
+@model OwnerAppointmentListViewModel
+@{
+    ViewData["Title"] = "Randevularım";
+    var f = Model.Filter;
+    var periods = new[] { ("upcoming", "Yaklaşan"), ("past", "Geçmiş"), ("all", "Tümü") };
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <h1 class="h3 mb-0">Randevularım</h1>
+    <div class="d-flex flex-wrap gap-2">
+        <div class="btn-group btn-group-sm" role="group" aria-label="Zaman">
+            @foreach (var (key, label) in periods)
+            {
+                <a asp-action="Index" asp-route-Period="@key" asp-route-Status="@((int?)f.Status)" asp-route-PetId="@f.PetId"
+                   class="btn @(f.Period == key ? "btn-primary" : "btn-outline-primary")">@label</a>
+            }
+        </div>
+        <a asp-action="Create" class="btn btn-sm btn-success">+ Yeni Randevu</a>
+    </div>
+</div>
+
+<form method="get" class="card card-body shadow-sm border-0 mb-3">
+    <input type="hidden" name="Period" value="@f.Period" />
+    <div class="row g-2 align-items-end">
+        <div class="col-sm-5">
+            <label asp-for="Filter.PetId" class="form-label small mb-1"></label>
+            <select name="PetId" class="form-select form-select-sm">
+                <option value="">Tüm hayvanlarım</option>
+                @foreach (var p in Model.Pets)
+                {
+                    <option value="@p.Id" selected="@(f.PetId == p.Id)">@p.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-sm-4">
+            <label asp-for="Filter.Status" class="form-label small mb-1"></label>
+            <select name="Status" class="form-select form-select-sm">
+                <option value="">Tüm durumlar</option>
+                @foreach (var s in Enum.GetValues<AppointmentStatus>())
+                {
+                    <option value="@((int)s)" selected="@(f.Status == s)">@s.GetDisplayName()</option>
+                }
+            </select>
+        </div>
+        <div class="col-sm-3 d-flex gap-2">
+            <button type="submit" class="btn btn-sm btn-primary flex-grow-1">Filtrele</button>
+            <a asp-action="Index" asp-route-Period="all" class="btn btn-sm btn-outline-secondary">Temizle</a>
+        </div>
+    </div>
+</form>
+
+@if (Model.Appointments.Count == 0)
+{
+    <div class="alert alert-info">
+        Seçilen kriterlere uygun randevu bulunamadı.
+        <a asp-action="Create" class="alert-link">Yeni randevu almak için tıklayın.</a>
+    </div>
+}
+else
+{
+    <div class="small text-muted mb-2">@Model.Appointments.Count randevu listeleniyor.</div>
+    <div class="card shadow-sm border-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Tarih / Saat</th>
+                        <th>Hayvan</th>
+                        <th>Hizmet</th>
+                        <th>Veteriner / Klinik</th>
+                        <th>Durum</th>
+                        <th class="text-end">İşlemler</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var a in Model.Appointments)
+                    {
+                        <tr class="@(a.Status == AppointmentStatus.IptalEdildi ? "text-muted" : "")">
+                            <td class="text-nowrap">
+                                <a asp-action="Details" asp-route-id="@a.Id">@a.StartTime.ToString("dd.MM.yyyy")</a>
+                                <div class="small">@a.StartTime.ToString("HH:mm") - @a.EndTime.ToString("HH:mm")</div>
+                            </td>
+                            <td>@a.Pet?.Name</td>
+                            <td>@a.ServiceItem?.Name</td>
+                            <td>@a.Veterinarian?.FullName <div class="small text-muted">@a.Veterinarian?.Clinic?.Name</div></td>
+                            <td>
+                                <partial name="_StatusBadge" model="a.Status" />
+                                @if (a.Status == AppointmentStatus.Tamamlandi && a.Diagnosis is not null)
+                                {
+                                    <div class="small text-success">Muayene özeti var</div>
+                                }
+                            </td>
+                            <td class="table-actions text-end">
+                                <a asp-action="Details" asp-route-id="@a.Id" class="btn btn-sm btn-outline-secondary">Detay</a>
+                                <partial name="_CancelButton" model="a" />
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+<partial name="_CancelModal" />

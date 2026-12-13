@@ -56,3 +56,26 @@ body {
 .input-validation-error {
   border-color: var(--bs-form-invalid-border-color);
 }
+
+/* Üye paneli */
+.pet-avatar {
+  width: 3rem;
+  height: 3rem;
+  font-size: 1.6rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--bs-info-bg-subtle);
+  flex-shrink: 0;
+}
+
+.pet-avatar-lg {
+  width: 4rem;
+  height: 4rem;
+  font-size: 2.2rem;
+}
+
+.slot-list .slot-btn {
+  min-width: 7.5rem;
+}

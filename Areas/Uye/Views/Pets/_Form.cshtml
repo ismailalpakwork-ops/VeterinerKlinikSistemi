@@ -1,0 +1,65 @@
+@model Pet
+
+<partial name="_FormErrors" />
+
+<div class="row g-3 mb-3">
+    <div class="col-md-6">
+        <label asp-for="Name" class="form-label"></label>
+        <input asp-for="Name" class="form-control" autofocus placeholder="Örn. Pamuk" />
+        <span asp-validation-for="Name" class="text-danger small"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="Species" class="form-label"></label>
+        <input asp-for="Species" class="form-control" list="species-list" placeholder="Örn. Kedi" />
+        <datalist id="species-list">
+            <option value="Kedi"></option>
+            <option value="Köpek"></option>
+            <option value="Kuş"></option>
+            <option value="Tavşan"></option>
+            <option value="Hamster"></option>
+            <option value="Balık"></option>
+        </datalist>
+        <span asp-validation-for="Species" class="text-danger small"></span>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-6">
+        <label asp-for="Breed" class="form-label"></label>
+        <input asp-for="Breed" class="form-control" placeholder="Örn. Tekir, Golden Retriever" />
+        <span asp-validation-for="Breed" class="text-danger small"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="Gender" class="form-label"></label>
+        <select asp-for="Gender" class="form-select">
+            @foreach (var g in Enum.GetValues<PetGender>())
+            {
+                <option value="@g" selected="@(Model.Gender == g)">@g.GetDisplayName()</option>
+            }
+        </select>
+        <span asp-validation-for="Gender" class="text-danger small"></span>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-6">
+        <label asp-for="BirthDate" class="form-label"></label>
+        <input asp-for="BirthDate" class="form-control" max="@DateTime.Today.ToString("yyyy-MM-dd")" />
+        <span asp-validation-for="BirthDate" class="text-danger small"></span>
+        <div class="form-text">Bilmiyorsanız boş bırakabilirsiniz.</div>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="WeightKg" class="form-label"></label>
+        <div class="input-group">
+            <input asp-for="WeightKg" type="text" inputmode="decimal" class="form-control" placeholder="Örn. 4,5" />
+            <span class="input-group-text">kg</span>
+        </div>
+        <span asp-validation-for="WeightKg" class="text-danger small"></span>
+    </div>
+</div>
+
+<div class="mb-4">
+    <label asp-for="Notes" class="form-label"></label>
+    <textarea asp-for="Notes" class="form-control" rows="3" placeholder="Alerjiler, kronik rahatsızlıklar, kullandığı ilaçlar..."></textarea>
+    <span asp-validation-for="Notes" class="text-danger small"></span>
+</div>

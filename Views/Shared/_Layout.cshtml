@@ -26,6 +26,22 @@
                         <li class="nav-item">
                             <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Gizlilik</a>
                         </li>
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            @* Üye paneli: rolden bağımsız, giriş yapan herkes kendi hayvanlarını ve randevularını yönetir. *@
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle text-dark fw-semibold" href="#" role="button"
+                                   data-bs-toggle="dropdown" aria-expanded="false">🐾 Hesabım</a>
+                                <ul class="dropdown-menu shadow-sm">
+                                    <li><a class="dropdown-item" asp-area="Uye" asp-controller="Dashboard" asp-action="Index">Özet</a></li>
+                                    <li><a class="dropdown-item" asp-area="Uye" asp-controller="Pets" asp-action="Index">Hayvanlarım</a></li>
+                                    <li><a class="dropdown-item" asp-area="Uye" asp-controller="Appointments" asp-action="Index">Randevularım</a></li>
+                                    <li><a class="dropdown-item" asp-area="Uye" asp-controller="Vaccines" asp-action="Index">Aşı Takvimi</a></li>
+                                    <li><hr class="dropdown-divider" /></li>
+                                    <li><a class="dropdown-item fw-semibold" asp-area="Uye" asp-controller="Appointments" asp-action="Create">📅 Randevu Al</a></li>
+                                </ul>
+                            </li>
+                        }
                         @if (User.IsInRole(AppRoles.Veteriner))
                         {
                             <li class="nav-item dropdown">

@@ -1,0 +1,141 @@
+@model MemberDashboardViewModel
+@{
+    ViewData["Title"] = "Hesabım";
+    var s = Model.Summary;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h1 class="h3 mb-0">Merhaba, @User.Identity?.Name</h1>
+        <div class="text-muted small">@DateTime.Today.ToString("dd MMMM yyyy, dddd")</div>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-controller="Pets" asp-action="Create" class="btn btn-outline-primary">+ Hayvan Ekle</a>
+        <a asp-controller="Appointments" asp-action="Create" class="btn btn-primary">📅 Randevu Al</a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    @{
+        var cards = new[]
+        {
+            (Title: "Hayvanlarım", Count: s.PetCount, Color: "info", Controller: "Pets", Period: (string?)null, Status: (AppointmentStatus?)null),
+            (Title: "Onay bekleyen", Count: s.PendingCount, Color: "warning", Controller: "Appointments", Period: (string?)"upcoming", Status: (AppointmentStatus?)AppointmentStatus.Beklemede),
+            (Title: "Yaklaşan onaylı", Count: s.UpcomingConfirmedCount, Color: "primary", Controller: "Appointments", Period: (string?)"upcoming", Status: (AppointmentStatus?)AppointmentStatus.Onaylandi),
+            (Title: "Tamamlanan muayene", Count: s.CompletedCount, Color: "success", Controller: "Appointments", Period: (string?)"all", Status: (AppointmentStatus?)AppointmentStatus.Tamamlandi),
+        };
+    }
+    @foreach (var c in cards)
+    {
+        <div class="col-sm-6 col-lg-3">
+            <div class="card stat-card shadow-sm border-0 border-start border-4 border-@c.Color h-100">
+                <div class="card-body">
+                    <div class="text-muted small">@c.Title</div>
+                    <div class="display-6">@c.Count</div>
+                </div>
+                <div class="card-footer bg-transparent border-0 pt-0">
+                    <a asp-controller="@c.Controller" asp-action="Index" asp-route-Period="@c.Period" asp-route-Status="@((int?)c.Status)" class="small">Listele →</a>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@if (Model.Pets.Count == 0)
+{
+    <div class="alert alert-info d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span>Henüz kayıtlı bir hayvanınız yok. Randevu alabilmek için önce evcil hayvanınızı ekleyin.</span>
+        <a asp-controller="Pets" asp-action="Create" class="btn btn-sm btn-primary">Hayvan Ekle</a>
+    </div>
+}
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <span class="fw-semibold">Yaklaşan Randevularım</span>
+                <a asp-controller="Appointments" asp-action="Index" class="small">Tümü →</a>
+            </div>
+            @if (s.UpcomingAppointments.Count == 0)
+            {
+                <div class="card-body text-muted">Yaklaşan randevunuz bulunmuyor.</div>
+            }
+            else
+            {
+                <ul class="list-group list-group-flush">
+                    @foreach (var a in s.UpcomingAppointments)
+                    {
+                        <li class="list-group-item d-flex justify-content-between align-items-center gap-2">
+                            <div>
+                                <a asp-controller="Appointments" asp-action="Details" asp-route-id="@a.Id" class="fw-semibold">
+                                    @a.StartTime.ToString("dd.MM.yyyy ddd HH:mm")
+                                </a>
+                                <div class="small text-muted">@a.Pet?.Name · @a.ServiceItem?.Name · @a.Veterinarian?.FullName</div>
+                            </div>
+                            <div class="text-nowrap d-flex align-items-center gap-2">
+                                <partial name="_StatusBadge" model="a.Status" />
+                                <partial name="_CancelButton" model="a" />
+                            </div>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <span class="fw-semibold">💉 Yaklaşan Aşılar (30 gün)</span>
+                <a asp-controller="Vaccines" asp-action="Index" class="small">Aşı takvimi →</a>
+            </div>
+            @if (Model.VaccineSchedule.Count == 0)
+            {
+                <div class="card-body text-muted">Önümüzdeki 30 gün içinde yapılması gereken aşı yok.</div>
+            }
+            else
+            {
+                <ul class="list-group list-group-flush">
+                    @foreach (var v in Model.VaccineSchedule)
+                    {
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <span class="fw-semibold">@v.VaccineName</span>
+                                <div class="small text-muted">
+                                    <a asp-controller="Pets" asp-action="Details" asp-route-id="@v.PetId">@v.PetName</a>
+                                    · @v.NextDueDate.ToString("dd.MM.yyyy")
+                                </div>
+                            </div>
+                            <partial name="_VaccineDueBadge" model="v" />
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    </div>
+
+    @if (s.RecentExaminations.Count > 0)
+    {
+        <div class="col-12">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white fw-semibold">🩺 Son Muayeneler</div>
+                <ul class="list-group list-group-flush">
+                    @foreach (var a in s.RecentExaminations)
+                    {
+                        <li class="list-group-item">
+                            <div class="d-flex justify-content-between flex-wrap gap-2">
+                                <a asp-controller="Appointments" asp-action="Details" asp-route-id="@a.Id" class="fw-semibold">
+                                    @a.Pet?.Name · @a.StartTime.ToString("dd.MM.yyyy")
+                                </a>
+                                <span class="small text-muted">@a.Veterinarian?.FullName · @a.ServiceItem?.Name</span>
+                            </div>
+                            <div class="small"><span class="text-muted">Teşhis:</span> @a.Diagnosis</div>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+    }
+</div>
+
+<partial name="_CancelModal" />

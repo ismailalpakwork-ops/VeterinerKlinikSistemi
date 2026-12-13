@@ -52,4 +52,24 @@ public interface IAppointmentService
 
     /// <summary>Tamamlanmış randevuya muayene notu, teşhis ve tedavi özeti girer / günceller.</summary>
     Task<ServiceResult> SaveExaminationAsync(int id, ExaminationDto dto);
+
+    // ---------------------------------------------------------------- Üye paneli (hayvan sahibi)
+    // Bu metotlar rolden bağımsız olarak YALNIZCA giriş yapan kullanıcının kendi hayvanlarına ait
+    // randevularla çalışır (Appointment.Pet.OwnerId == UserId). Admin veya veteriner olsa bile
+    // başkasının randevusu bu kapsamda görünmez; başka bir Id verilirse NotFound döner (IDOR).
+
+    Task<List<Appointment>> GetOwnerAppointmentsAsync(AppointmentFilter? filter = null);
+
+    Task<ServiceResult<Appointment>> GetOwnerAppointmentByIdAsync(int id);
+
+    Task<OwnerDashboardDto> GetOwnerDashboardAsync();
+
+    /// <summary>
+    /// Kullanıcının kendi hayvanı için randevu oluşturur. CreateAsync ile aynı kurallar uygulanır:
+    /// veteriner/hizmet uygunluğu, çalışma saatleri, veteriner ve hayvan için çakışma kontrolü.
+    /// </summary>
+    Task<ServiceResult<Appointment>> CreateOwnerAppointmentAsync(AppointmentCreateDto dto);
+
+    /// <summary>Beklemede / Onaylandı durumundaki, saati gelmemiş kendi randevusunu iptal eder.</summary>
+    Task<ServiceResult> CancelOwnerAppointmentAsync(int id, string? reason);
 }
