@@ -1,4 +1,5 @@
-using System.Globalization;
+﻿using System.Globalization;
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
@@ -50,6 +51,20 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.Cookie.HttpOnly = true;
     options.ExpireTimeSpan = TimeSpan.FromHours(8);
     options.SlidingExpiration = true;
+
+    // REST API istekleri giriş sayfasına yönlendirilmez: JSON istemcisi 302 + HTML yerine
+    // doğrudan 401 (giriş yapılmamış) veya 403 (rol yetersiz) alır.
+    options.Events.OnRedirectToLogin = context => RedirectOrStatus(context, StatusCodes.Status401Unauthorized);
+    options.Events.OnRedirectToAccessDenied = context => RedirectOrStatus(context, StatusCodes.Status403Forbidden);
+
+    static Task RedirectOrStatus(Microsoft.AspNetCore.Authentication.RedirectContext<Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationOptions> context, int statusCode)
+    {
+        if (context.Request.Path.StartsWithSegments("/api"))
+            context.Response.StatusCode = statusCode;
+        else
+            context.Response.Redirect(context.RedirectUri);
+        return Task.CompletedTask;
+    }
 });
 
 // Service katmanı: MVC, REST API ve MCP araçları aynı servisleri kullanır (DbContext'e doğrudan erişmez).
@@ -63,9 +78,28 @@ builder.Services.AddScoped<IVeterinarianService, VeterinarianService>();
 builder.Services.AddScoped<IPetService, PetService>();
 builder.Services.AddScoped<IVaccineService, VaccineService>();
 builder.Services.AddScoped<IAppointmentService, AppointmentService>();
+builder.Services.AddScoped<IStatisticsService, StatisticsService>();
 
 // Doğrulama mesajları (model binding + örtük zorunlu alan) Türkçe.
-builder.Services.AddControllersWithViews(options => options.UseTurkishValidationMessages());
+// REST API JSON'unda enum'lar sayı yerine adıyla yazılır (ör. "Status": "Onaylandi").
+builder.Services.AddControllersWithViews(options => options.UseTurkishValidationMessages())
+    .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+
+// REST API dokümantasyonu: /openapi/v1.json (OpenAPI belgesi) ve /swagger (deneme arayüzü).
+// Yalnızca /api altındaki uç noktalar belgelenir; açıklamalar controller'lardaki XML yorumlarından gelir.
+builder.Services.AddOpenApi(options =>
+{
+    options.ShouldInclude = description => description.RelativePath?.StartsWith("api/") == true;
+    options.AddDocumentTransformer((document, _, _) =>
+    {
+        document.Info.Title = "Veteriner Kliniği REST API";
+        document.Info.Version = "v1";
+        document.Info.Description =
+            "Klinik, hizmet ve veteriner listeleri, müsait veteriner araması, randevu ve istatistik uç noktaları. " +
+            "Yetki gerektiren uç noktalar için önce /Account/Login üzerinden giriş yapın (çerez ile kimlik doğrulama).";
+        return Task.CompletedTask;
+    });
+});
 
 var app = builder.Build();
 
@@ -92,6 +126,17 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+    app.UseSwaggerUI(options =>
+    {
+        options.SwaggerEndpoint("/openapi/v1.json", "Veteriner Kliniği API v1");
+        options.RoutePrefix = "swagger";
+        options.DocumentTitle = "Veteriner Kliniği API";
+    });
+}
 
 // Uygulama tr-TR kültüründe çalışır: ücret gibi ondalık alanlar "1500,50" biçiminde girilir/gösterilir.
 // (İstemci tarafında virgüllü sayı desteği: wwwroot/js/validation-tr.js)

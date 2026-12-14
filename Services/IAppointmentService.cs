@@ -19,6 +19,13 @@ public interface IAppointmentService
     Task<ServiceResult<List<TimeSlotDto>>> GetAvailableSlotsAsync(int veterinarianId, int serviceItemId, DateOnly date);
 
     /// <summary>
+    /// Verilen gün ve hizmet için müsait (mesaisi uygun ve randevusu çakışmayan) veterinerler,
+    /// boş saatleriyle birlikte. Klinik ve saat verilirse sonuç onlara göre daraltılır.
+    /// Hizmet yoksa NotFound; hizmet seçilen klinikte verilmiyorsa veya tarih aralık dışındaysa Invalid döner.
+    /// </summary>
+    Task<ServiceResult<List<AvailableVeterinarian>>> FindAvailableVeterinariansAsync(AvailableVeterinarianQuery query);
+
+    /// <summary>
     /// Veterinerin [start, end) aralığında iptal edilmemiş bir randevusu var mı?
     /// Kural: NewStart &lt; ExistingEnd &amp;&amp; NewEnd &gt; ExistingStart
     /// </summary>

@@ -173,6 +173,53 @@ public class AppointmentService : IAppointmentService
         return ServiceResult<List<TimeSlotDto>>.Success(slots);
     }
 
+    public async Task<ServiceResult<List<AvailableVeterinarian>>> FindAvailableVeterinariansAsync(AvailableVeterinarianQuery query)
+    {
+        var service = await _context.ServiceItems
+            .AsNoTracking()
+            .Include(s => s.Clinic)
+            .FirstOrDefaultAsync(s => s.Id == query.ServiceItemId);
+        if (service is null || !service.IsActive || service.Clinic is null || !service.Clinic.IsActive)
+            return ServiceResult<List<AvailableVeterinarian>>.NotFound("Hizmet bulunamadı veya şu an verilmiyor.");
+
+        if (query.ClinicId is not null && query.ClinicId != service.ClinicId)
+            return ServiceResult<List<AvailableVeterinarian>>.Invalid("Seçilen hizmet bu klinikte verilmiyor.");
+
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        if (query.Date < today)
+            return ServiceResult<List<AvailableVeterinarian>>.Invalid("Geçmiş bir tarih için arama yapılamaz.");
+        if (query.Date > today.AddDays(MaxDaysInAdvance))
+            return ServiceResult<List<AvailableVeterinarian>>.Invalid($"En fazla {MaxDaysInAdvance} gün sonrası için randevu alınabilir.");
+
+        // Adaylar: hizmeti verebilen, aktif ve kliniği aktif veterinerler (hizmetle aynı klinikte).
+        // Her aday için müsait saat hesabı tek kaynaktan (GetAvailableSlotsAsync) yapılır:
+        // mesai ∩ klinik saatleri, geçmiş saatler ve mevcut randevularla çakışma kontrolü.
+        var candidates = await _veterinarianService.GetBookableForServiceAsync(service.Id);
+        var result = new List<AvailableVeterinarian>();
+
+        foreach (var vet in candidates)
+        {
+            var slots = await GetAvailableSlotsAsync(vet.Id, service.Id, query.Date);
+            if (!slots.Succeeded)
+                continue;
+
+            var matching = slots.Data!
+                .Where(s => query.Time is null || TimeOnly.FromDateTime(s.Start) == query.Time)
+                .ToList();
+
+            if (matching.Count > 0)
+                result.Add(new AvailableVeterinarian(vet, service, matching));
+        }
+
+        // En erken boş saati olan veteriner önce gelir.
+        var ordered = result
+            .OrderBy(r => r.Slots[0].Start)
+            .ThenBy(r => r.Veterinarian.FullName)
+            .ToList();
+
+        return ServiceResult<List<AvailableVeterinarian>>.Success(ordered);
+    }
+
     // ================================================================ Oluşturma
 
     public async Task<ServiceResult<Appointment>> CreateAsync(AppointmentCreateDto dto)

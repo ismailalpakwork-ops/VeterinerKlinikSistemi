@@ -9,7 +9,8 @@ namespace VeterinerKlinikSistemi.Services;
 /// </summary>
 public interface IVeterinarianService
 {
-    Task<List<Veterinarian>> GetAllAsync(int? clinicId = null, bool onlyActive = false);
+    /// <summary>Veterinerler; klinik ve verebildiği hizmete göre isteğe bağlı filtrelenir.</summary>
+    Task<List<Veterinarian>> GetAllAsync(int? clinicId = null, bool onlyActive = false, int? serviceItemId = null);
 
     /// <summary>Klinik, çalışma saatleri, verebildiği hizmetler ve bağlı hesap ile birlikte.</summary>
     Task<Veterinarian?> GetByIdAsync(int id);

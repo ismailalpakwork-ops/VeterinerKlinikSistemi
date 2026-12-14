@@ -29,7 +29,7 @@ public class VeterinarianService : IVeterinarianService
         _userManager = userManager;
     }
 
-    public Task<List<Veterinarian>> GetAllAsync(int? clinicId = null, bool onlyActive = false) =>
+    public Task<List<Veterinarian>> GetAllAsync(int? clinicId = null, bool onlyActive = false, int? serviceItemId = null) =>
         _context.Veterinarians
             .AsNoTracking()
             .Include(v => v.Clinic)
@@ -37,6 +37,7 @@ public class VeterinarianService : IVeterinarianService
             .Include(v => v.ServiceItems.OrderBy(s => s.Name))
             .Where(v => clinicId == null || v.ClinicId == clinicId)
             .Where(v => !onlyActive || (v.IsActive && v.Clinic!.IsActive))
+            .Where(v => serviceItemId == null || v.ServiceItems.Any(s => s.Id == serviceItemId))
             .OrderBy(v => v.FullName)
             .AsSplitQuery()
             .ToListAsync();
