@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using VeterinerKlinikSistemi.Models;
 using VeterinerKlinikSistemi.Models.Entities;
 
@@ -76,6 +77,27 @@ public record AppointmentDto(
     string? Diagnosis,
     string? Treatment);
 
+public record PetDto(
+    int Id,
+    string Name,
+    string Species,
+    string? Breed,
+    PetGender Gender,
+    string GenderName,
+    DateOnly? BirthDate,
+    decimal? WeightKg);
+
+/// <summary>Erişim belirteci (Bearer token) isteği: /api/auth/token. MCP istemcileri bu belirteçle bağlanır.</summary>
+public class TokenRequestDto
+{
+    [Required(ErrorMessage = "E-posta zorunludur.")]
+    [EmailAddress(ErrorMessage = "Geçerli bir e-posta adresi giriniz.")]
+    public string Email { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Şifre zorunludur.")]
+    public string Password { get; set; } = string.Empty;
+}
+
 /// <summary>Entity → DTO dönüşümleri. Tek yerde tutulur, tüm API controller'ları kullanır.</summary>
 public static class ApiMappings
 {
@@ -112,6 +134,9 @@ public static class ApiMappings
             a.ServiceItemId, a.ServiceItem?.Name ?? string.Empty,
             a.StartTime, a.EndTime, a.Status, a.Status.GetDisplayName(),
             a.Notes, a.CancellationReason, a.Diagnosis, a.Treatment);
+
+    public static PetDto ToDto(this Pet p) =>
+        new(p.Id, p.Name, p.Species, p.Breed, p.Gender, p.Gender.GetDisplayName(), p.BirthDate, p.WeightKg);
 
     private static List<ServiceSummaryDto> ActiveServices(Veterinarian v) =>
         v.ServiceItems

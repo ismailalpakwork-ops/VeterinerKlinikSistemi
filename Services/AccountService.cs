@@ -65,4 +65,21 @@ public class AccountService : IAccountService
     }
 
     public Task LogoutAsync() => _signInManager.SignOutAsync();
+
+    public async Task<SignInResult> IssueAccessTokenAsync(string email, string password)
+    {
+        // Yalnızca bu istek için çerez yerine Bearer şeması kullanılır (SignInManager scoped).
+        // Aynı lockout kuralı geçerlidir: art arda hatalı denemelerde hesap geçici olarak kilitlenir.
+        _signInManager.AuthenticationScheme = IdentityConstants.BearerScheme;
+
+        var result = await _signInManager.PasswordSignInAsync(
+            email.Trim(), password, isPersistent: false, lockoutOnFailure: true);
+
+        if (result.Succeeded)
+            _logger.LogInformation("Erişim belirteci verildi: {Email}", email);
+        else if (result.IsLockedOut)
+            _logger.LogWarning("Hesap kilitlendi (token isteği): {Email}", email);
+
+        return result;
+    }
 }

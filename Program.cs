@@ -1,9 +1,12 @@
 ﻿using System.Globalization;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
+using ModelContextProtocol;
 using VeterinerKlinikSistemi.Data;
+using VeterinerKlinikSistemi.McpTools;
 using VeterinerKlinikSistemi.Models.Entities;
 using VeterinerKlinikSistemi.Models.Validation;
 using VeterinerKlinikSistemi.Services;
@@ -67,6 +70,25 @@ builder.Services.ConfigureApplicationCookie(options =>
     }
 });
 
+// MCP istemcileri (Claude Desktop vb.) çerez taşıyamaz; bu yüzden Identity'nin yerleşik Bearer token
+// şeması eklenir. Belirteç /api/auth/token'dan alınır, Data Protection ile şifrelidir (ayrı bir gizli
+// anahtar gerektirmez) ve kullanıcının kimliği ile rollerini taşır. Varsayılan şema çerez olarak kalır.
+builder.Services.AddAuthentication()
+    .AddBearerToken(IdentityConstants.BearerScheme, options =>
+    {
+        options.BearerTokenExpiration = TimeSpan.FromHours(8);
+    });
+
+const string McpPolicy = "McpKullanici";
+builder.Services.AddAuthorization(options =>
+{
+    // /mcp yalnızca geçerli Bearer token ile çağrılabilir. Hangi verinin döneceğine
+    // servisler token'daki kullanıcıya göre karar verir (sahiplik / IDOR kontrolü).
+    options.AddPolicy(McpPolicy, policy => policy
+        .AddAuthenticationSchemes(IdentityConstants.BearerScheme)
+        .RequireAuthenticatedUser());
+});
+
 // Service katmanı: MVC, REST API ve MCP araçları aynı servisleri kullanır (DbContext'e doğrudan erişmez).
 // Hepsi Scoped: her HTTP isteği kendi DbContext'ini ve kullanıcı bilgisini kullanır.
 builder.Services.AddHttpContextAccessor();
@@ -100,6 +122,25 @@ builder.Services.AddOpenApi(options =>
         return Task.CompletedTask;
     });
 });
+
+// MCP sunucusu (Streamable HTTP, /mcp). Araçlar McpTools/ altındadır ve yalnızca Service katmanını çağırır.
+// Stateless mod: her MCP isteği kendi HTTP isteğinde, kendi DI scope'u (DbContext) ve kendi
+// kullanıcısıyla (HttpContext.User) çalışır; oturumlar arasında kullanıcı bilgisi karışamaz.
+var mcpJsonOptions = new JsonSerializerOptions(McpJsonUtilities.DefaultOptions);
+mcpJsonOptions.Converters.Add(new JsonStringEnumConverter());
+
+builder.Services.AddMcpServer(options =>
+    {
+        options.ServerInfo = new() { Name = "veteriner-klinik", Title = "Veteriner Kliniği Randevu Sistemi", Version = "1.0.0" };
+        options.ServerInstructions =
+            "Veteriner kliniği randevu asistanı. Tarihler yyyy-MM-dd, saatler HH:mm (Türkiye saati) biçimindedir. " +
+            "Randevu almak için: hayvanlarimi_listele → hizmetleri_listele → musait_veterinerleri_bul veya uygun_saatler → randevu_olustur. " +
+            "Araçlar yalnızca giriş yapan kullanıcının kendi hayvanları ve randevularıyla çalışır.";
+    })
+    .WithHttpTransport(options => options.Stateless = true)
+    .WithTools<CatalogTools>(mcpJsonOptions)
+    .WithTools<AppointmentTools>(mcpJsonOptions)
+    .WithTools<VaccineTools>(mcpJsonOptions);
 
 var app = builder.Build();
 
@@ -167,5 +208,7 @@ app.MapControllerRoute(
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
 
+// MCP uç noktası: POST /mcp. Token yoksa veya geçersizse 401 döner.
+app.MapMcp("/mcp").RequireAuthorization(McpPolicy);
 
 app.Run();
