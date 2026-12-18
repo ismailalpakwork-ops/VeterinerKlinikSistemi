@@ -79,6 +79,9 @@ public class StatisticsService : IStatisticsService
                 a.StartTime >= now &&
                 (a.Status == AppointmentStatus.Beklemede || a.Status == AppointmentStatus.Onaylandi)),
             ThisMonthAppointmentCount = await active.CountAsync(a => a.StartTime >= monthStart && a.StartTime < nextMonthStart),
+            PendingAppointmentCount = await appointments.CountAsync(a =>
+                a.StartTime >= now && a.Status == AppointmentStatus.Beklemede),
+            VaccineRecordCount = await _context.VaccineRecords.CountAsync(),
             CompletedRevenue = await appointments
                 .Where(a => a.Status == AppointmentStatus.Tamamlandi)
                 .SumAsync(a => (decimal?)a.ServiceItem!.Price) ?? 0m,

@@ -1,8 +1,79 @@
 ﻿@{
-    ViewData["Title"] = "Home Page";
+    ViewData["Title"] = "Ana Sayfa";
+    var girisYapti = User.Identity?.IsAuthenticated == true;
+    var panelAlani = User.IsInRole(AppRoles.Admin) ? "Admin"
+                   : User.IsInRole(AppRoles.Veteriner) ? "Veteriner"
+                   : "Uye";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+<section class="py-5 px-3 px-md-5 mb-5 rounded-4 bg-primary bg-gradient text-white shadow-sm">
+    <div class="row align-items-center g-4">
+        <div class="col-lg-8">
+            <span class="badge rounded-pill text-bg-light text-primary mb-3">🐾 Çevrim içi randevu ve hasta takibi</span>
+            <h1 class="display-5 fw-bold mb-3">Pati Veteriner Kliniği</h1>
+            <p class="lead mb-4 opacity-75">
+                Evcil dostlarınızın sağlığı için randevunuzu birkaç adımda alın, veteriner hekiminizi seçin
+                ve aşı takvimini tek yerden takip edin.
+            </p>
+            <div class="d-flex flex-wrap gap-2">
+                @if (girisYapti)
+                {
+                    <a class="btn btn-light btn-lg px-4" asp-area="@panelAlani" asp-controller="Dashboard" asp-action="Index">Panelime Git</a>
+                    @if (panelAlani == "Uye")
+                    {
+                        <a class="btn btn-outline-light btn-lg px-4" asp-area="Uye" asp-controller="Appointments" asp-action="Create">📅 Randevu Al</a>
+                    }
+                }
+                else
+                {
+                    <a class="btn btn-light btn-lg px-4" asp-area="" asp-controller="Account" asp-action="Login">Giriş Yap</a>
+                    <a class="btn btn-outline-light btn-lg px-4" asp-area="" asp-controller="Account" asp-action="Register">Üye Ol</a>
+                }
+            </div>
+        </div>
+        <div class="col-lg-4 d-none d-lg-flex justify-content-center">
+            <div class="display-1 lh-1" style="font-size: 8rem;" aria-hidden="true">🐶🐱</div>
+        </div>
+    </div>
+</section>
+
+<section aria-labelledby="ozellikler-baslik">
+    <h2 id="ozellikler-baslik" class="visually-hidden">Neler yapabilirsiniz?</h2>
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-body p-4">
+                    <div class="fs-1 mb-2" aria-hidden="true">📅</div>
+                    <h3 class="h5 card-title">Randevu Alma</h3>
+                    <p class="card-text text-muted mb-0">
+                        Hizmeti ve günü seçin, müsait veterinerleri ve boş saatleri görün; çakışma olmadan
+                        randevunuzu hemen oluşturun.
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-body p-4">
+                    <div class="fs-1 mb-2" aria-hidden="true">🩺</div>
+                    <h3 class="h5 card-title">Veteriner Takibi</h3>
+                    <p class="card-text text-muted mb-0">
+                        Randevularınızın durumunu izleyin; muayene notlarına, teşhis ve tedavi bilgilerine
+                        hayvanınızın geçmişinden ulaşın.
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-body p-4">
+                    <div class="fs-1 mb-2" aria-hidden="true">💉</div>
+                    <h3 class="h5 card-title">Aşı Takvimi</h3>
+                    <p class="card-text text-muted mb-0">
+                        Yaklaşan ve gecikmiş aşı dozlarını tek ekranda görün, hiçbir aşıyı kaçırmayın.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

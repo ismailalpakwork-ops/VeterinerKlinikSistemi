@@ -15,17 +15,20 @@ public class DashboardController : AdminControllerBase
     private readonly IServiceItemService _serviceItemService;
     private readonly IVeterinarianService _veterinarianService;
     private readonly IAppointmentService _appointmentService;
+    private readonly IStatisticsService _statisticsService;
 
     public DashboardController(
         IClinicService clinicService,
         IServiceItemService serviceItemService,
         IVeterinarianService veterinarianService,
-        IAppointmentService appointmentService)
+        IAppointmentService appointmentService,
+        IStatisticsService statisticsService)
     {
         _clinicService = clinicService;
         _serviceItemService = serviceItemService;
         _veterinarianService = veterinarianService;
         _appointmentService = appointmentService;
+        _statisticsService = statisticsService;
     }
 
     public async Task<IActionResult> Index()
@@ -37,6 +40,9 @@ public class DashboardController : AdminControllerBase
         var availabilities = await _veterinarianService.GetAllAvailabilitiesAsync();
         var todays = await _appointmentService.GetAppointmentsAsync(
             new AppointmentFilter { From = today, To = today.AddDays(1) });
+
+        // Randevu, hayvan ve aşı sayıları istatistik servisinden (LINQ Count) alınır.
+        var stats = (await _statisticsService.GetSummaryAsync()).Data;
 
         var model = new DashboardViewModel
         {
@@ -53,7 +59,12 @@ public class DashboardController : AdminControllerBase
             VeterinariansWithoutService = vets
                 .Where(v => v.IsActive && v.ServiceItems.Count == 0)
                 .Select(v => v.FullName).ToList(),
-            TodaysAppointments = todays
+            TodaysAppointments = todays,
+            TotalAppointmentCount = stats?.TotalAppointmentCount ?? 0,
+            PendingAppointmentCount = stats?.PendingAppointmentCount ?? 0,
+            PetCount = stats?.PetCount ?? 0,
+            PetOwnerCount = stats?.PetOwnerCount ?? 0,
+            VaccineRecordCount = stats?.VaccineRecordCount ?? 0
         };
 
         return View(model);

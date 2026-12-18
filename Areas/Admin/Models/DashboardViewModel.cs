@@ -19,4 +19,11 @@ public class DashboardViewModel
     public List<string> VeterinariansWithoutService { get; init; } = [];
 
     public List<Appointment> TodaysAppointments { get; init; } = [];
+
+    // ------------------------------------------------ IStatisticsService'ten gelen sayılar
+    public int TotalAppointmentCount { get; init; }
+    public int PendingAppointmentCount { get; init; }
+    public int PetCount { get; init; }
+    public int PetOwnerCount { get; init; }
+    public int VaccineRecordCount { get; init; }
 }

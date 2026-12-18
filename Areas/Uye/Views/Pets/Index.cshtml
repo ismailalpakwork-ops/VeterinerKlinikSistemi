@@ -33,8 +33,8 @@ else
                         </div>
                         <div class="small text-muted">
                             @p.Gender.GetDisplayName()
-                            @if (p.AgeText() is { } age) { <text>· @age</text> }
-                            @if (p.WeightKg is { } w) { <text>· @w.ToString("0.##") kg</text> }
+                            @if (p.AgeText() is { } age) { <text> · @age</text> }
+                            @if (p.WeightKg is { } w) { <text> · @w.ToString("0.##") kg</text> }
                         </div>
                     </div>
                     <div class="card-footer bg-transparent d-flex gap-2 position-relative" style="z-index: 2">

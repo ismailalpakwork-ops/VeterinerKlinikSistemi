@@ -37,6 +37,7 @@ public class Pet : IValidatableObject
     [Display(Name = "Notlar")]
     public string? Notes { get; set; }
 
+    [Display(Name = "Kayıt Tarihi")]
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     /// <summary>
@@ -47,9 +48,12 @@ public class Pet : IValidatableObject
     public string OwnerId { get; set; } = string.Empty;
 
     [ValidateNever]
+    [Display(Name = "Sahibi")]
     public ApplicationUser? Owner { get; set; }
 
+    [Display(Name = "Aşı Kayıtları")]
     public ICollection<VaccineRecord> VaccineRecords { get; set; } = new List<VaccineRecord>();
+    [Display(Name = "Randevular")]
     public ICollection<Appointment> Appointments { get; set; } = new List<Appointment>();
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)

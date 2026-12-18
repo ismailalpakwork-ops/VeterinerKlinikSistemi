@@ -23,6 +23,12 @@ public record StatisticsDto
 
     public int ThisMonthAppointmentCount { get; init; }
 
+    /// <summary>Onay bekleyen (Beklemede durumundaki, saati gelmemiş) randevular.</summary>
+    public int PendingAppointmentCount { get; init; }
+
+    /// <summary>Toplam aşı kaydı sayısı.</summary>
+    public int VaccineRecordCount { get; init; }
+
     /// <summary>Tamamlanan randevuların hizmet ücretleri toplamı (₺).</summary>
     public decimal CompletedRevenue { get; init; }
 

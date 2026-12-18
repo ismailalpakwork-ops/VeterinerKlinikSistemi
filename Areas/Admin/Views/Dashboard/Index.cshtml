@@ -43,6 +43,54 @@
     </div>
 </div>
 
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3">
+        <div class="card stat-card shadow-sm border-0 border-start border-4 border-secondary h-100">
+            <div class="card-body">
+                <div class="text-muted small">Toplam Randevu</div>
+                <div class="display-6">@Model.TotalAppointmentCount</div>
+                <div class="small text-muted">tüm durumlar</div>
+            </div>
+            <div class="card-footer bg-transparent border-0 pt-0">
+                <a asp-controller="Appointments" asp-action="Index" asp-route-Period="all" class="small">Randevular →</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card stat-card shadow-sm border-0 border-start border-4 border-danger h-100">
+            <div class="card-body">
+                <div class="text-muted small">Bekleyen Randevu</div>
+                <div class="display-6">@Model.PendingAppointmentCount</div>
+                <div class="small text-muted">onay bekliyor</div>
+            </div>
+            <div class="card-footer bg-transparent border-0 pt-0">
+                <a asp-controller="Appointments" asp-action="Index" asp-route-Period="upcoming" asp-route-Status="@((int)AppointmentStatus.Beklemede)" class="small">Onayla →</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card stat-card shadow-sm border-0 border-start border-4 border-primary h-100">
+            <div class="card-body">
+                <div class="text-muted small">Evcil Hayvan</div>
+                <div class="display-6">@Model.PetCount</div>
+                <div class="small text-muted">@Model.PetOwnerCount sahip</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card stat-card shadow-sm border-0 border-start border-4 border-success h-100">
+            <div class="card-body">
+                <div class="text-muted small">Aşı Kaydı</div>
+                <div class="display-6">@Model.VaccineRecordCount</div>
+                <div class="small text-muted">toplam kayıt</div>
+            </div>
+            <div class="card-footer bg-transparent border-0 pt-0">
+                <a asp-controller="Vaccines" asp-action="Index" class="small">Aşı Kayıtları →</a>
+            </div>
+        </div>
+    </div>
+</div>
+
 @if (Model.VeterinariansWithoutSchedule.Count > 0 || Model.VeterinariansWithoutService.Count > 0)
 {
     <div class="alert alert-warning">

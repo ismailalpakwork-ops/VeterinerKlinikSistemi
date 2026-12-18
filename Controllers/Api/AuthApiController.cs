@@ -21,7 +21,7 @@ public class AuthApiController : ApiControllerBase
 
     /// <summary>
     /// E-posta ve şifre ile erişim belirteci alır. Dönen accessToken, MCP istemcisinde
-    /// "Authorization: Bearer &lt;accessToken&gt;" başlığı olarak kullanılır (varsayılan süre 8 saat).
+    /// "Authorization: Bearer {accessToken}" başlığı olarak kullanılır (varsayılan süre 8 saat).
     /// </summary>
     [HttpPost("token")]
     [Consumes("application/json")]

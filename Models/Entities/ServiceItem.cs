@@ -37,11 +37,13 @@ public class ServiceItem
     public int ClinicId { get; set; }
 
     [ValidateNever]
+    [Display(Name = "Klinik")]
     public Clinic? Clinic { get; set; }
 
     public ICollection<Appointment> Appointments { get; set; } = new List<Appointment>();
 
     /// <summary>Bu hizmeti verebilen veterinerler (çoka-çok).</summary>
     [ValidateNever]
+    [Display(Name = "Veterinerler")]
     public ICollection<Veterinarian> Veterinarians { get; set; } = new List<Veterinarian>();
 }

@@ -17,6 +17,7 @@ public class VetAvailability
     public int VeterinarianId { get; set; }
 
     [ValidateNever]
+    [Display(Name = "Veteriner")]
     public Veterinarian? Veterinarian { get; set; }
 
     [EnumDataType(typeof(DayOfWeek), ErrorMessage = "Geçerli bir gün seçiniz.")]

@@ -16,6 +16,7 @@ public class Appointment : IValidatableObject
     public int PetId { get; set; }
 
     [ValidateNever]
+    [Display(Name = "Hayvan")]
     public Pet? Pet { get; set; }
 
     [Range(1, int.MaxValue, ErrorMessage = "Veteriner seçiniz.")]
@@ -23,6 +24,7 @@ public class Appointment : IValidatableObject
     public int VeterinarianId { get; set; }
 
     [ValidateNever]
+    [Display(Name = "Veteriner")]
     public Veterinarian? Veterinarian { get; set; }
 
     [Range(1, int.MaxValue, ErrorMessage = "Hizmet seçiniz.")]
@@ -30,6 +32,7 @@ public class Appointment : IValidatableObject
     public int ServiceItemId { get; set; }
 
     [ValidateNever]
+    [Display(Name = "Hizmet")]
     public ServiceItem? ServiceItem { get; set; }
 
     [DataType(DataType.DateTime)]
@@ -48,6 +51,7 @@ public class Appointment : IValidatableObject
     [Display(Name = "Şikayet / Not")]
     public string? Notes { get; set; }
 
+    [Display(Name = "Oluşturulma Tarihi")]
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     // ---------------------------------------------------------------- Veteriner tarafı

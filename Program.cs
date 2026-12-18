@@ -1,6 +1,8 @@
 ﻿using System.Globalization;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Unicode;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
@@ -128,6 +130,8 @@ builder.Services.AddOpenApi(options =>
 // kullanıcısıyla (HttpContext.User) çalışır; oturumlar arasında kullanıcı bilgisi karışamaz.
 var mcpJsonOptions = new JsonSerializerOptions(McpJsonUtilities.DefaultOptions);
 mcpJsonOptions.Converters.Add(new JsonStringEnumConverter());
+// Araç çıktılarındaki Türkçe karakterler (ö, ş, ı, İ...) "\u00F6" gibi kaçış dizisine çevrilmeden yazılır.
+mcpJsonOptions.Encoder = JavaScriptEncoder.Create(UnicodeRanges.All);
 
 builder.Services.AddMcpServer(options =>
     {

@@ -15,6 +15,7 @@ public class VaccineRecord : IValidatableObject
     public int PetId { get; set; }
 
     [ValidateNever]
+    [Display(Name = "Hayvan")]
     public Pet? Pet { get; set; }
 
     [Required(ErrorMessage = "Aşı adı zorunludur.")]
@@ -34,6 +35,7 @@ public class VaccineRecord : IValidatableObject
     public int? VeterinarianId { get; set; }
 
     [ValidateNever]
+    [Display(Name = "Uygulayan Veteriner")]
     public Veterinarian? Veterinarian { get; set; }
 
     [StringLength(500, ErrorMessage = "Not en fazla 500 karakter olabilir.")]

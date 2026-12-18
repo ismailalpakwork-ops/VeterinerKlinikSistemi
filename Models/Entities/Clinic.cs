@@ -38,6 +38,8 @@ public class Clinic
     [Display(Name = "Aktif mi?")]
     public bool IsActive { get; set; } = true;
 
+    [Display(Name = "Veterinerler")]
     public ICollection<Veterinarian> Veterinarians { get; set; } = new List<Veterinarian>();
+    [Display(Name = "Hizmetler")]
     public ICollection<ServiceItem> ServiceItems { get; set; } = new List<ServiceItem>();
 }

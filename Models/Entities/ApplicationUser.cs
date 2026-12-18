@@ -14,7 +14,9 @@ public class ApplicationUser : IdentityUser
     [Display(Name = "Ad Soyad")]
     public string FullName { get; set; } = string.Empty;
 
+    [Display(Name = "Kayıt Tarihi")]
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
+    [Display(Name = "Hayvanları")]
     public ICollection<Pet> Pets { get; set; } = new List<Pet>();
 }

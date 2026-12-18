@@ -35,6 +35,7 @@ public class Veterinarian
     public int ClinicId { get; set; }
 
     [ValidateNever]
+    [Display(Name = "Klinik")]
     public Clinic? Clinic { get; set; }
 
     /// <summary>
@@ -45,12 +46,14 @@ public class Veterinarian
     public string? UserId { get; set; }
 
     [ValidateNever]
+    [Display(Name = "Giriş Hesabı")]
     public ApplicationUser? User { get; set; }
 
     public ICollection<VetAvailability> Availabilities { get; set; } = new List<VetAvailability>();
 
     /// <summary>Veterinerin verebildiği hizmetler (çoka-çok). Randevu alınırken bu liste kontrol edilir.</summary>
     [ValidateNever]
+    [Display(Name = "Verebildiği Hizmetler")]
     public ICollection<ServiceItem> ServiceItems { get; set; } = new List<ServiceItem>();
     public ICollection<Appointment> Appointments { get; set; } = new List<Appointment>();
 }
