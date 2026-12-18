@@ -57,7 +57,7 @@ Projenin temel hedefleri şunlardır:
 
 - Hayvan sahiplerinin (üyelerin) evcil hayvanlarını kaydedip uygun veteriner ve saati seçerek **çevrim içi randevu** alabilmesi,
 - Veteriner hekimlerin kendilerine gelen randevuları **onaylayıp reddedebilmesi**, tamamlanan randevulara **muayene kaydı** (not, teşhis, tedavi) girebilmesi ve hastalarının **aşı kayıtlarını** yönetebilmesi,
-- Yöneticinin klinik, hizmet, veteriner ve çalışma saatlerini yönetebilmesi, **tüm randevuları** filtreleyip onaylayabilmesi/iptal edebilmesi ve sistem geneli **istatistikleri** izleyebilmesi,
+- Yöneticinin klinik, hizmet, veteriner ve çalışma saatlerini yönetebilmesi, **tüm randevuları** filtreleyip onaylayabilmesi, düzenleyebilmesi veya iptal edebilmesi ve sistem geneli **istatistikleri** ile hizmet bazında ciroyu izleyebilmesi,
 - Aynı veteriner veya aynı hayvan için **çakışan randevuların** sistem tarafından engellenmesi,
 - Uygulama verilerine **REST API** ve **MCP (Model Context Protocol)** sunucusu üzerinden de, aynı iş kuralları korunarak erişilebilmesi.
 
@@ -66,11 +66,11 @@ Projenin temel hedefleri şunlardır:
 | Modül | İşlevler |
 |---|---|
 | Kimlik ve Hesap | Kayıt, giriş/çıkış, rol bazlı yönlendirme, hatalı girişlerde hesap kilitleme |
-| Yönetici Paneli | Klinik, hizmet, veteriner (çoklu uzmanlık alanı) ve çalışma saati CRUD işlemleri; veterinere giriş hesabı bağlama; tüm randevuların yönetimi (filtreleme, onay, gerekçeli iptal, tamamlama, silme); aşı kaydı CRUD; özet panosu |
+| Yönetici Paneli | Klinik, hizmet, veteriner (çoklu uzmanlık alanı) ve çalışma saati CRUD işlemleri; veterinere giriş hesabı bağlama; tüm randevuların yönetimi (filtreleme, onay, gerekçeli iptal, tamamlama, veteriner/hizmet/saat düzenleme, silme); aşı kaydı CRUD; özet panosu |
 | Veteriner Paneli | Kendi randevularını filtreleme, onaylama, reddetme, tamamlama; muayene kaydı; kliniğindeki hastaların aşı kayıtlarını ekleme/düzenleme/silme; haftalık takvim |
 | Üye Paneli | Evcil hayvan ekleme, düzenleme ve onaylı silme; müsait veteriner/saat arama, randevu alma ve iptal; salt okunur aşı takvimi |
-| REST API | Klinik, hizmet, veteriner, müsaitlik, randevu ve istatistik uç noktaları (Swagger ile belgelenmiş) |
-| MCP Sunucusu | MCP istemcilerinin randevu sorgulayıp oluşturabildiği `/mcp` uç noktası |
+| REST API | Klinik, hizmet, veteriner, müsaitlik, randevu, hayvan/aşı geçmişi, istatistik ve hizmet bazında ciro raporu uç noktaları (Swagger ile belgelenmiş; çerez veya Bearer token ile) |
+| MCP Sunucusu | MCP istemcilerinin randevu sorgulayıp oluşturabildiği, aşı takvimini hayvan adıyla sorgulayabildiği `/mcp` uç noktası |
 
 ### 2.4. Gereksinimler
 
@@ -86,7 +86,8 @@ Projenin temel hedefleri şunlardır:
 | İG-6 | Veteriner yalnızca kendi randevularını görmeli; onaylama, reddetme, tamamlama ve muayene kaydı girebilmeli. |
 | İG-7 | Veteriner ve yönetici aşı kaydı ekleyip düzenleyip silebilmeli; üye, hayvanlarının yaklaşan ve gecikmiş aşılarını salt okunur görebilmeli. |
 | İG-8 | Veriler REST API ve MCP sunucusu üzerinden de aynı kurallarla erişilebilir olmalı. |
-| İG-9 | Yönetici tüm randevuları durum ve tarihe göre filtreleyebilmeli; onaylama, gerekçeli ret/iptal, tamamlama ve onaylı silme yapabilmeli. |
+| İG-9 | Yönetici tüm randevuları durum ve tarihe göre filtreleyebilmeli; onaylama, gerekçeli ret/iptal, tamamlama, düzenleme (veteriner, hizmet, saat) ve onaylı silme yapabilmeli. |
+| İG-10 | Randevunun ücreti oluşturulduğu anda saklanmalı; hizmet ücreti sonradan değişse de geçmiş randevuların ücreti ve ciro raporu değişmemeli. |
 
 **İşlevsel olmayan gereksinimler:**
 
@@ -103,7 +104,7 @@ Aşağıdaki görüntüler uygulama `http` profiliyle yerelde çalışırken, ö
 
 ![Ana sayfa](docs/screenshots/01-ana-sayfa.png)
 
-**Yönetici paneli — Randevu Yönetimi:** Admin tüm randevuları tarih, durum, klinik ve veterinere göre filtreler; bekleyen randevuyu onaylar, gerekçe yazarak reddeder, tamamlar veya siler.
+**Yönetici paneli — Randevu Yönetimi:** Admin tüm randevuları tarih, durum, klinik ve veterinere göre filtreler; bekleyen randevuyu onaylar, gerekçe yazarak reddeder, tamamlar veya siler; saati gelmemiş randevuyu **Düzenle** ile başka bir hekime, hizmete veya saate taşır.
 
 ![Yönetici randevu yönetimi](docs/screenshots/02-admin-panel.png)
 
@@ -205,7 +206,7 @@ Aynı akış REST API'de `POST /api/appointments`, MCP'de ise `randevu_olustur` 
 
 ## 5. Veritabanı Varlıkları ve İlişkiler (ER Özeti)
 
-Veritabanı EF Core Code First yaklaşımıyla tasarlanmış, şema Migration'larla oluşturulmuştur (`InitialCreate`, `VeterinerHizmetIliskisi`, `VeterinerMuayeneKaydi`). Identity tabloları (`AspNetUsers`, `AspNetRoles` vb.) `IdentityDbContext<ApplicationUser>` üzerinden aynı veritabanında yer alır.
+Veritabanı EF Core Code First yaklaşımıyla tasarlanmış, şema Migration'larla oluşturulmuştur (`InitialCreate`, `VeterinerHizmetIliskisi`, `VeterinerMuayeneKaydi`, `RandevuUcretiVeUzmanlikUzunlugu`). Identity tabloları (`AspNetUsers`, `AspNetRoles` vb.) `IdentityDbContext<ApplicationUser>` üzerinden aynı veritabanında yer alır.
 
 ### 5.1. Varlıklar
 
@@ -214,11 +215,11 @@ Veritabanı EF Core Code First yaklaşımıyla tasarlanmış, şema Migration'la
 | `ApplicationUser` | FullName, Email, CreatedAt | Identity kullanıcısı (üye, veteriner veya yönetici) |
 | `Clinic` | Name (benzersiz), Address, Phone, OpeningTime, ClosingTime, IsActive | Klinik ve çalışma saatleri |
 | `ServiceItem` | Name, DurationMinutes (10–240), Price, IsActive, ClinicId | Klinikte verilen hizmet; süre randevu bitişini belirler |
-| `Veterinarian` | FullName, Specialization, ClinicId, UserId (opsiyonel, benzersiz) | Veteriner hekim; giriş hesabına bağlanabilir. `Specialization` birden fazla uzmanlık alanını virgülle ayrılmış olarak tutar |
+| `Veterinarian` | FullName, Specialization, ClinicId, UserId (opsiyonel, benzersiz) | Veteriner hekim; giriş hesabına bağlanabilir. `Specialization` birden fazla uzmanlık alanını virgülle ayrılmış olarak tutar (en fazla 300 karakter) |
 | `VetAvailability` | VeterinarianId, DayOfWeek, StartTime, EndTime | Haftalık çalışma aralığı |
 | `Pet` | Name, Species, Breed, Gender, BirthDate, WeightKg, OwnerId | Evcil hayvan (hasta) |
 | `VaccineRecord` | PetId, VaccineName, AppliedDate, NextDueDate, VeterinarianId | Aşı kaydı ve sonraki doz tarihi |
-| `Appointment` | PetId, VeterinarianId, ServiceItemId, StartTime, EndTime, Status, Notes, CancellationReason, ExaminationNotes, Diagnosis, Treatment, ExaminedAt | Randevu ve muayene kaydı |
+| `Appointment` | PetId, VeterinarianId, ServiceItemId, StartTime, EndTime, Price, Status, Notes, CancellationReason, ExaminationNotes, Diagnosis, Treatment, ExaminedAt | Randevu ve muayene kaydı; `Price` randevu oluşturulduğu andaki hizmet ücretidir |
 
 Randevu durumları: `Beklemede → Onaylandı → Tamamlandı` veya `İptal Edildi`.
 
@@ -306,6 +307,7 @@ erDiagram
         int ServiceItemId FK
         datetime StartTime
         datetime EndTime
+        decimal Price "oluşturulduğu andaki ücret"
         int Status
         string CancellationReason
         string Diagnosis
@@ -320,7 +322,8 @@ erDiagram
 - Veteriner ve hizmet silindiğinde geçmiş randevu kayıtları korunur (`Restrict`); bu, SQL Server'daki çoklu cascade yolu sorununu da önler.
 - Çakışma sorgularını hızlandırmak için `(VeterinarianId, StartTime)` indeksi; aşı takvimi için `NextDueDate` indeksi.
 - Ücret ve kilo alanları için ondalık hassasiyet (`decimal(10,2)`, `decimal(5,2)`).
-- Veterinerin çoklu uzmanlık alanı yeni bir tablo veya migration açılmadan mevcut `Specialization` (`nvarchar(100)`) sütununda `Cerrahi, Dahiliye` biçiminde saklanır. Kayıt sırasında liste standart biçime getirilir ve toplam uzunluk 100 karakteri aşarsa form hata verir.
+- Veterinerin çoklu uzmanlık alanı ayrı bir tablo açılmadan `Specialization` (`nvarchar(300)`) sütununda `Cerrahi, Dahiliye` biçiminde saklanır. Kayıt sırasında liste standart biçime getirilir; önerilen sekiz alanın tamamı bu sütuna sığar, en az bir alan seçilmesi zorunludur.
+- Randevu ücreti `Appointment.Price` sütununda saklanır. Hizmet ücreti sonradan değiştirilse bile geçmiş randevuların ücreti ve ciro raporu değişmez; `RandevuUcretiVeUzmanlikUzunlugu` migration'ı mevcut randevuların ücretini hizmet tablosundan doldurur.
 
 ### 5.4. Başlangıç Verisi (Seed)
 
@@ -330,7 +333,7 @@ Uygulama ilk çalıştırıldığında `DbSeeder` sınıfı aşağıdaki veriler
 - `b241200062@sakarya.edu.tr` / `sau` bilgileriyle **Admin** kullanıcısı,
 - Örnek klinik (*Pati Veteriner Kliniği*),
 - 6 hizmet: Genel Muayene, Karma Aşı, Kuduz Aşısı, İç-Dış Parazit Uygulaması, Diş Temizliği, Kısırlaştırma Operasyonu,
-- 3 veteriner (Dr. Ayşe Yılmaz, Dr. Mehmet Demir, Dr. Zeynep Kaya) ve haftalık çalışma saatleri,
+- 3 veteriner ve haftalık çalışma saatleri: Dr. Ayşe Yılmaz (Dahiliye, Aşılama, Dermatoloji), Dr. Mehmet Demir (Cerrahi, Diş Hekimliği), Dr. Zeynep Kaya (Genel Muayene, Aşılama),
 - Dr. Ayşe Yılmaz için `ayse.yilmaz@patiklinik.com` / `sau` giriş hesabı (Veteriner rolü).
 
 ---
@@ -341,9 +344,9 @@ Uygulama ilk çalıştırıldığında `DbSeeder` sınıfı aşağıdaki veriler
 
 | Rol | Yetkiler | Erişim |
 |---|---|---|
-| **Admin** | Klinik, hizmet, veteriner ve çalışma saati yönetimi; tüm randevuların yönetimi; tüm aşı kayıtları; istatistik API'si | `/Admin/...`, `GET /api/statistics` |
+| **Admin** | Klinik, hizmet, veteriner ve çalışma saati yönetimi; tüm randevuların yönetimi ve düzenlenmesi; tüm aşı kayıtları; istatistik ve ciro raporu API'si | `/Admin/...`, `GET /api/statistics`, `GET /api/statistics/services` |
 | **Veteriner** | Yalnızca kendisine alınan randevuları görme, onaylama, reddetme, tamamlama, muayene kaydı; kliniğindeki hastalara aşı kaydı girme, kendi girdiği aşı kayıtlarını düzenleme/silme | `/Veteriner/...` |
-| **Uye** | Kendi evcil hayvanları (ekleme, düzenleme, onaylı silme), randevuları ve salt okunur aşı takvimi | `/Uye/...`, `/api/appointments`, `/mcp` |
+| **Uye** | Kendi evcil hayvanları (ekleme, düzenleme, onaylı silme), randevuları ve salt okunur aşı takvimi | `/Uye/...`, `/api/appointments`, `/api/pets`, `/mcp` |
 
 Rol kontrolü, Admin ve Veteriner Area'larının temel Controller sınıflarında (`AdminControllerBase`, `VetPanelControllerBase`) `[Authorize(Roles = ...)]` niteliği ile uygulanır; Üye paneli (`MemberPanelControllerBase`) `[Authorize]` ile korunur ve yalnızca oturumdaki kullanıcının kendi verisini gösterir. Yeni kayıt olan kullanıcıya otomatik olarak `Uye` rolü atanır. Rol adları yazım hatalarını önlemek için `AppRoles` sınıfında sabit olarak tutulur.
 
@@ -355,7 +358,7 @@ Rol kontrolü, Admin ve Veteriner Area'larının temel Controller sınıflarınd
 3. Hizmet ekler (süre ve ücret ile).
 4. Veteriner ekler, bir veya birden fazla uzmanlık alanını (Genel Muayene, Cerrahi, Dahiliye, Diş Hekimliği, Aşılama, Dermatoloji, Göz Hastalıkları, Doğum ve Jinekoloji) işaretler, verebileceği hizmetleri seçer ve isterse bir kullanıcı hesabına bağlar (veya yeni veteriner hesabı oluşturur). Uzmanlık alanları listelerde rozet olarak görünür.
 5. Veterinerin haftalık çalışma saatlerini tanımlar.
-6. **Randevular** menüsünden tüm randevuları durum, tarih, klinik ve veterinere göre filtreler; bekleyen randevuyu onaylar, gerekçe yazarak reddeder/iptal eder, saati gelen randevuyu tamamlar veya onay ekranından geçerek kalıcı olarak siler.
+6. **Randevular** menüsünden tüm randevuları durum, tarih, klinik ve veterinere göre filtreler; bekleyen randevuyu onaylar, gerekçe yazarak reddeder/iptal eder, saati gelen randevuyu tamamlar veya onay ekranından geçerek kalıcı olarak siler. Saati gelmemiş bekleyen veya onaylı bir randevunun veterinerini, hizmetini, saatini ve notunu **Düzenle** ekranından değiştirebilir.
 7. **Aşı Kayıtları** menüsünden herhangi bir hayvan için aşı kaydı ekler, düzenler veya siler.
 
 **Veteriner:**
@@ -388,7 +391,7 @@ Rol kontrolü, Admin ve Veteriner Area'larının temel Controller sınıflarınd
 
 ### 6.4. CSRF Koruması
 
-Tüm MVC panel Controller'larında ve `AccountController` üzerinde `[AutoValidateAntiforgeryToken]` niteliği bulunur. Böylece tüm `POST` istekleri Anti-Forgery token doğrulamasından geçer; formlar bu token'ı Razor Tag Helper'ları ile otomatik olarak üretir. Başka bir siteden gönderilen sahte form isteği geçerli token taşımadığı için reddedilir. Yeni eklenen aşı kaydı ekleme/düzenleme/silme, evcil hayvan silme ve yönetici randevu işlemleri (onay, ret, tamamlama, silme) de yalnızca `POST` ile ve bu koruma altında çalışır.
+Tüm MVC panel Controller'larında ve `AccountController` üzerinde `[AutoValidateAntiforgeryToken]` niteliği bulunur. Böylece tüm `POST` istekleri Anti-Forgery token doğrulamasından geçer; formlar bu token'ı Razor Tag Helper'ları ile otomatik olarak üretir. Başka bir siteden gönderilen sahte form isteği geçerli token taşımadığı için reddedilir. Yeni eklenen aşı kaydı ekleme/düzenleme/silme, evcil hayvan silme ve yönetici randevu işlemleri (onay, ret, tamamlama, düzenleme, silme) de yalnızca `POST` ile ve bu koruma altında çalışır.
 
 ### 6.5. Gizli Bilgilerin Korunması (User Secrets)
 
@@ -460,10 +463,11 @@ Bu kural `Services/TimeRange.cs` içinde tanımlıdır ve veritabanı sorguları
 - Yönetici bir randevuyu reddederken veya iptal ederken **gerekçe yazmak zorundadır** (3–300 karakter); gerekçe hayvan sahibinin randevu detayında gösterilir.
 - Randevu kaydını kalıcı olarak yalnızca yönetici, onay ekranından geçerek silebilir; aktif randevular için silmek yerine iptal etmesi önerilir.
 - `Tamamlandı` durumu yalnızca randevu saati geldikten sonra verilebilir.
+- Yönetici, saati gelmemiş `Beklemede` veya `Onaylandı` randevuyu düzenleyebilir. Yeni saat için randevu alırken uygulanan kuralların tamamı (geçmiş tarih, 90 gün sınırı, çalışma saati, veteriner–hizmet uygunluğu, veteriner ve hayvan çakışması) aynı `Serializable` transaction içinde yeniden kontrol edilir; randevunun kendisi çakışma kontrolünden hariç tutulur. Veteriner veya saat değişirse randevu yeniden `Beklemede` durumuna alınır, hizmet değişirse bitiş saati ve ücret yeni hizmete göre hesaplanır.
 
 ### 7.4. Aşı Takvimi
 
-Aşı takvimi, kullanıcının hayvanlarına ait aşı kayıtlarındaki `NextDueDate` alanına göre oluşturulur. Varsayılan olarak 30 gün ilerisine bakılır (en fazla 365 gün). Her aşı için son uygulama tarihi, sıradaki doz tarihi ve kalan gün sayısı verilir; kalan gün negatifse aşı **gecikmiş** kabul edilir.
+Aşı takvimi, kullanıcının hayvanlarına ait aşı kayıtlarındaki `NextDueDate` alanına göre oluşturulur. Üye panelindeki **Aşı Takvimi** sayfası varsayılan olarak 90 gün ilerisine bakar (30, 90, 180 veya 365 gün seçilebilir), özet panosu 30 günü gösterir; hayvan detay sayfası, `GET /api/pets/{id}/vaccines` uç noktası ve MCP `asi_takvimi` aracı 365 günü esas alır. Her aşı için son uygulama tarihi, sıradaki doz tarihi ve kalan gün sayısı verilir; kalan gün negatifse aşı **gecikmiş** kabul edilir.
 
 Aşı kayıtları yönetici (`/Admin/Vaccines`) ve veteriner (`/Veteriner/Vaccines`) panellerinden eklenir, düzenlenir ve silinir. Uygulama tarihi gelecekte olamaz, sonraki doz tarihi uygulama tarihinden sonra olmalıdır. Veteriner kayıt girdiğinde "uygulayan veteriner" her zaman kendisi olarak yazılır; kayıt başka bir hayvana taşınamaz. Takvim aynı aşının en son uygulamasını esas aldığı için yeni doz girildiğinde eski hatırlatma kendiliğinden kalkar.
 
@@ -483,13 +487,22 @@ API, entity yerine **DTO** döner, enum değerlerini adıyla yazar (ör. `"statu
 | GET | `/api/veterinarians/{id}` | Herkese açık | Veteriner, hizmetleri ve çalışma saatleri | 200, 404 |
 | GET | `/api/veterinarians/available?serviceItemId=&date=&clinicId=&time=` | Herkese açık | Belirtilen gün/hizmet için müsait veterinerler ve boş saatleri | 200, 400, 404 |
 | GET | `/api/veterinarians/{id}/slots?serviceItemId=&date=` | Herkese açık | Veterinerin boş saatleri | 200, 400, 404 |
-| GET | `/api/appointments?status=&upcoming=` | Giriş yapmış kullanıcı | Kendi randevuları, durum ve yaklaşan filtresi | 200, 401 |
+| GET | `/api/appointments?status=&upcoming=` | Giriş yapmış kullanıcı | Kendi randevuları (ücret ve süre dahil), durum ve yaklaşan filtresi | 200, 401 |
 | GET | `/api/appointments/{id}` | Giriş yapmış kullanıcı | Kendi randevusu | 200, 401, 404 |
 | POST | `/api/appointments` | Giriş yapmış kullanıcı | Randevu oluşturma | 201, 400, 401, 404, 409 |
+| GET | `/api/pets` | Giriş yapmış kullanıcı | Kendi hayvanları (randevu için gereken `petId`) | 200, 401 |
+| GET | `/api/pets/{id}` | Giriş yapmış kullanıcı | Kendi hayvanı | 200, 401, 404 |
+| GET | `/api/pets/{id}/vaccines` | Giriş yapmış kullanıcı | Hayvanın aşı geçmişi ve 365 gün içindeki yaklaşan/gecikmiş dozlar | 200, 401, 404 |
 | GET | `/api/statistics` | Admin | Sistem istatistikleri | 200, 401, 403 |
-| POST | `/api/auth/token` | Herkese açık | Bearer token alma (MCP için) | 200, 400, 401 |
+| GET | `/api/statistics/services?from=&to=` | Admin | Hizmet bazında randevu sayısı ve ciro raporu (tarih aralığı isteğe bağlı) | 200, 400, 401, 403 |
+| POST | `/api/auth/token` | Herkese açık | Bearer token alma (REST API ve MCP için) | 200, 400, 401 |
 
-**Kimlik doğrulama:** Giriş gerektiren REST uç noktaları tarayıcı oturumuyla (çerez) çalışır. `/Account/Login` sayfasından giriş yapıldıktan sonra bu uç noktalar aynı tarayıcıda `/swagger` arayüzünden denenebilir. `/api/auth/token` ile alınan Bearer token yalnızca MCP sunucusu (`/mcp`) içindir; REST uç noktalarına gönderildiğinde `401` döner.
+**Kimlik doğrulama:** Giriş gerektiren REST uç noktaları iki yöntemi de kabul eder (`[Authorize(AuthenticationSchemes = "Identity.Application,Identity.Bearer")]`):
+
+- **Çerez:** `/Account/Login` sayfasından giriş yapıldıktan sonra uç noktalar aynı tarayıcıda `/swagger` arayüzünden denenebilir.
+- **Bearer token:** `POST /api/auth/token` ile alınan `accessToken`, `Authorization: Bearer <TOKEN>` başlığında gönderilir. Mobil uygulama, Postman veya MCP sunucusu gibi tarayıcı dışı istemciler bu yöntemi kullanır.
+
+Her iki yöntemde de kullanıcı kimliği oturumdan/token'dan okunur; sahiplik (IDOR) ve rol kontrolleri aynıdır. Örneğin üye token'ıyla `GET /api/pets/{başka üyenin hayvanı}` çağrısı `404`, `GET /api/statistics` çağrısı `403` döner.
 
 **HTTP durum kodlarının anlamı:**
 
@@ -503,11 +516,12 @@ API, entity yerine **DTO** döner, enum değerlerini adıyla yazar (ör. `"statu
 | `404 Not Found` | Kayıt yok veya kullanıcının kapsamında değil (IDOR) |
 | `409 Conflict` | Seçilen saat dolu (randevu çakışması) |
 
-**Örnek randevu oluşturma isteği** (üye oturumuyla):
+**Örnek randevu oluşturma isteği** (üye oturumu veya üyenin Bearer token'ı ile):
 
 ```http
 POST /api/appointments
 Content-Type: application/json
+Authorization: Bearer <TOKEN>
 
 {
   "petId": 2003,
@@ -518,7 +532,7 @@ Content-Type: application/json
 }
 ```
 
-**Cevap** — bitiş saati hizmet süresinden (20 dk) hesaplanır, randevu `Beklemede` durumunda oluşur:
+**Cevap** — bitiş saati hizmet süresinden (20 dk) hesaplanır, hizmetin o anki ücreti randevuya kaydedilir ve randevu `Beklemede` durumunda oluşur:
 
 ```http
 HTTP/1.1 201 Created
@@ -536,6 +550,8 @@ Content-Type: application/json; charset=utf-8
   "serviceName": "İç-Dış Parazit Uygulaması",
   "startTime": "2026-12-24T10:00:00",
   "endTime": "2026-12-24T10:20:00",
+  "durationMinutes": 20,
+  "price": 400.00,
   "status": "Beklemede",
   "statusName": "Beklemede",
   "notes": "İç-dış parazit kontrolü",
@@ -555,6 +571,7 @@ Aynı veterinere çakışan bir saat (ör. `10:10`) gönderildiğinde cevap `409
 
 - Filtreler (`clinicId`, `serviceItemId`, `status`, `upcoming`, tarih aralığı) koşullu `Where` zincirleri ile sorguya yalnızca gerektiğinde eklenir ve tamamı veritabanı tarafında çalışır.
 - `/api/statistics` uç noktası; durumlara göre randevu sayısı, türlere göre hayvan sayısı, en çok tercih edilen hizmetler ve veterinerler, tamamlanan randevu gelirleri gibi değerleri `GroupBy`, `Count`, `Sum` ve `OrderByDescending` sorgularıyla üretir.
+- `/api/statistics/services?from=2026-12-01&to=2026-12-31` uç noktası randevuları tarih aralığına göre süzer, `ServiceItemId` ve hizmet adına göre gruplar; her hizmet için toplam, tamamlanan ve iptal edilen randevu sayısını ve tamamlanan randevuların saklanan ücretlerinin toplamını (ciro) hesaplayıp ciroya göre azalan sırada döner. Bitiş tarihi başlangıçtan önceyse `400` döner.
 - Okuma sorgularında `AsNoTracking()` ile gereksiz değişiklik takibi önlenir.
 - Sonuçlar `Select` projeksiyonu ile doğrudan DTO'ya dönüştürülür; böylece yalnızca gerekli sütunlar veritabanından çekilir ve entity'ler dışarı açılmaz.
 
@@ -587,7 +604,7 @@ Uygulama, [Model Context Protocol](https://modelcontextprotocol.io) C# SDK'sı (
 | `randevularimi_listele` | Kendi randevuları (durum / yaklaşan filtresi) | Yalnızca kendi verisi |
 | `randevu_olustur` | Kendi hayvanı için randevu oluşturur | Yalnızca kendi hayvanı |
 | `randevu_iptal_et` | Saati gelmemiş kendi randevusunu iptal eder | Yalnızca kendi randevusu |
-| `asi_takvimi` | Yaklaşan ve gecikmiş aşılar (isteğe bağlı `hayvanId`, `gunSayisi`) | Yalnızca kendi hayvanları |
+| `asi_takvimi` | Her aşının son uygulama tarihi ile yaklaşan ve gecikmiş dozları (isteğe bağlı `hayvanAdi` örn. "Pamuk", `hayvanId`, `gunSayisi` varsayılan 365) | Yalnızca kendi hayvanları |
 
 Tarihler `yyyy-MM-dd`, saatler `HH:mm` biçimindedir. Okuma araçları `ReadOnly`, iptal aracı ise `Destructive` olarak işaretlenmiştir; böylece istemciler değişiklik yapan araçlar için kullanıcıdan onay isteyebilir.
 
@@ -667,7 +684,7 @@ npx @modelcontextprotocol/inspector
 
 ### 9.4. MCP İstemcisinden Örnek Çağrı
 
-Aşağıdaki ekran görüntüsü, MCP Inspector (v2.13) ile örnek üye hesabından alınan token kullanılarak `/mcp` uç noktasına bağlanıldıktan sonra alınmıştır. Solda sunucunun yayınladığı **9 araç** Türkçe başlıklarıyla listelenmekte, sağda ise `asi_takvimi` aracının `gunSayisi = 60` parametresiyle çağrılmasının sonucu görülmektedir. Araç yalnızca token sahibinin hayvanlarını (Pamuk ve Karamel) döndürür; başka bir kullanıcının hayvan kimliği verildiğinde *"Bulunamadı"* hatası alınır. Güvenlik nedeniyle token değeri ekran görüntüsünde yer almaz.
+Aşağıdaki ekran görüntüsü, MCP Inspector (v2.13) ile örnek üye hesabından alınan token kullanılarak `/mcp` uç noktasına bağlanıldıktan sonra alınmıştır. Solda sunucunun yayınladığı **9 araç** Türkçe başlıklarıyla listelenmekte, ortada `asi_takvimi` aracının `hayvanAdi = "Pamuk"` parametresiyle çağrılmasının sonucu, sağdaki *Protocol* panelinde ise gönderilen `tools/call` isteği ve parametreleri görülmektedir. Hayvan adı Türkçe kurallarına göre büyük/küçük harf duyarsız olarak (ör. "pamuk" = "Pamuk") yalnızca token sahibinin hayvanları içinde aranır; başka bir kullanıcının hayvan adı veya kimliği verildiğinde *"Bulunamadı"* hatası alınır. Güvenlik nedeniyle token değeri ekran görüntüsünde yer almaz.
 
 ![MCP Inspector ile araç listesi ve asi_takvimi çağrısı](docs/screenshots/06-mcp-istemci.png)
 
@@ -775,7 +792,14 @@ Uygulama aşağıdaki senaryolarla elle (tarayıcı, Swagger ve MCP Inspector ü
 | T-26 | Admin, gerekçe yazmadan randevu iptal etmeye çalışır | İşlem reddedilir, gerekçe zorunlu uyarısı verilir |
 | T-27 | Admin, randevuyu onay ekranından geçerek siler | Randevu kalıcı olarak silinir |
 | T-28 | Admin, veterinere birden fazla uzmanlık alanı seçer | Listede ve detayda her alan ayrı rozet olarak görünür |
-| T-29 | Admin, toplam uzunluğu 100 karakteri aşan uzmanlık kombinasyonu seçer veya hiç seçmez | Form doğrulama hatası verir |
+| T-29 | Admin hiç uzmanlık alanı seçmeden kaydeder; ardından sekiz alanın tamamını seçer | İlkinde "En az bir uzmanlık alanı seçiniz." hatası; ikincisinde kayıt başarılı |
+| T-30 | Admin, onaylı bir randevunun saatini boş bir saate taşır | Randevu güncellenir ve yeniden `Beklemede` olur |
+| T-31 | Admin, randevuyu aynı veterinerin dolu saatine veya çalışma saati dışına taşımaya çalışır | Çakışma / çalışma saati hatası; kayıt değişmez |
+| T-32 | Admin, tamamlanmış randevunun düzenleme adresini açar | Düzenleme engellenir, uyarı gösterilir |
+| T-33 | Admin, hizmet ücretini değiştirir | Mevcut randevuların ücreti ve ciro raporu değişmez; yeni randevular yeni ücretle oluşur |
+| T-34 | Üye token'ı ile `GET /api/pets`, başka üyenin hayvanı için `GET /api/pets/{id}/vaccines` | İlki yalnızca kendi hayvanlarını döner; ikincisi `404` |
+| T-35 | Admin `GET /api/statistics/services?from=2026-12-31&to=2026-12-01` | `400` (bitiş başlangıçtan önce) |
+| T-36 | MCP `asi_takvimi` aracına başka üyenin hayvan adı verilir | "Bulunamadı" hatası |
 
 ---
 
@@ -794,7 +818,7 @@ Proje, her biri ayrı bir günde ve anlamlı bir Git commit'i ile tamamlanan aş
 | 13.12.2026 | Üye paneli: evcil hayvan yönetimi ve randevu alma |
 | 14.12.2026 | REST API, müsait veteriner araması, istatistikler ve Swagger |
 | 15.12.2026 | MCP sunucusu ve araçları; proje yapısının düzenlenmesi |
-| 18.12.2026 | Proje raporunun hazırlanması; aşı kaydı CRUD, evcil hayvan silme, yönetici randevu yönetimi ve çoklu uzmanlık alanı eklendi |
+| 18.12.2026 | Proje raporunun hazırlanması; aşı kaydı CRUD, evcil hayvan silme, yönetici randevu yönetimi ve çoklu uzmanlık alanı; randevu ücretinin saklanması, yönetici randevu düzenleme, hayvan ve aşı geçmişi API'si, REST API'de Bearer token desteği ve hizmet bazında ciro raporu |
 
 ---
 
@@ -806,14 +830,14 @@ Proje, her biri ayrı bir günde ve anlamlı bir Git commit'i ile tamamlanan aş
 - Zaman bilgisi tek saat dilimi (Türkiye saati) varsayımıyla tutulmaktadır.
 - Ödev gereği yönetici şifresi (`sau`) kısa tutulduğu için Identity şifre kuralları gevşek yapılandırılmış, güçlü şifre kuralı yalnızca üye kaydında uygulanmıştır.
 - Otomatik birim/entegrasyon testleri yerine elle test senaryoları uygulanmıştır.
-- Çoklu uzmanlık alanları ayrı bir tabloda değil, mevcut 100 karakterlik `Specialization` sütununda tutulduğu için önerilen sekiz alanın tamamı aynı anda seçilemez (toplam metin 100 karakteri aşar).
+- Çoklu uzmanlık alanları ayrı bir tabloda değil, virgülle ayrılmış metin olarak `Specialization` sütununda tutulduğu için uzmanlık alanına göre filtreleme metin araması ile yapılabilir.
 
 **Geliştirme önerileri:**
 
 - Randevu ve aşı tarihleri için e-posta/SMS hatırlatma servisi,
 - Servis katmanı için xUnit ile birim testleri ve çakışma algoritması için eş zamanlılık testleri,
 - Muayene kayıtlarına dosya (tahlil, röntgen) ekleme,
-- Uzmanlık alanlarının ayrı bir `Specialization` tablosu ve çoka çok ilişki ile normalize edilmesi (veya sütun uzunluğunun artırılması),
+- Uzmanlık alanlarının ayrı bir `Specialization` tablosu ve çoka çok ilişki ile normalize edilmesi,
 - Çoklu klinik ve çoklu saat dilimi desteğinin genişletilmesi,
 - Uygulamanın bir bulut ortamına (ör. Azure App Service + Azure SQL) taşınması.
 
