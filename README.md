@@ -95,6 +95,26 @@ Projenin temel hedefleri şunlardır:
 - **Sürdürülebilirlik:** İş kurallarının tek yerde yazılması (DRY), arayüz tabanlı bağımlılık enjeksiyonu.
 - **Kullanılabilirlik:** Türkçe arayüz ve doğrulama mesajları, duyarlı (responsive) tasarım, `tr-TR` sayı biçimi.
 
+### 2.5. Ekran Görüntüleri
+
+Aşağıdaki görüntüler uygulama `http` profiliyle yerelde çalışırken, örnek üye hesabı ve örnek randevu/aşı verileriyle alınmıştır.
+
+**Ana sayfa:** Ziyaretçiyi karşılayan, giriş/üye olma ve randevu alma kısayollarını içeren ana sayfa.
+
+![Ana sayfa](docs/screenshots/01-ana-sayfa.png)
+
+**Yönetici paneli — Randevu Yönetimi:** Admin tüm randevuları tarih, durum, klinik ve veterinere göre filtreler; bekleyen randevuyu onaylar, gerekçe yazarak reddeder, tamamlar veya siler.
+
+![Yönetici randevu yönetimi](docs/screenshots/02-admin-panel.png)
+
+**Veteriner paneli — Randevularım:** Veteriner yalnızca kendi randevularını görür; onaylı randevuyu iptal edebilir, tamamlanan randevuya muayene notu girer.
+
+![Veteriner randevu ekranı](docs/screenshots/03-veteriner-panel.png)
+
+**Üye paneli — Randevu Al:** Üye hayvanını ve hizmeti seçer; hizmeti veren hekim ve tarih seçildiğinde, hekimin çalışma saatleri ve dolu randevuları dikkate alınarak hesaplanan boş saatler listelenir.
+
+![Üye randevu alma ekranı](docs/screenshots/04-uye-randevu.png)
+
 ---
 
 ## 3. Kullanılan Teknolojiler
@@ -469,6 +489,8 @@ API, entity yerine **DTO** döner, enum değerlerini adıyla yazar (ör. `"statu
 | GET | `/api/statistics` | Admin | Sistem istatistikleri | 200, 401, 403 |
 | POST | `/api/auth/token` | Herkese açık | Bearer token alma (MCP için) | 200, 400, 401 |
 
+**Kimlik doğrulama:** Giriş gerektiren REST uç noktaları tarayıcı oturumuyla (çerez) çalışır. `/Account/Login` sayfasından giriş yapıldıktan sonra bu uç noktalar aynı tarayıcıda `/swagger` arayüzünden denenebilir. `/api/auth/token` ile alınan Bearer token yalnızca MCP sunucusu (`/mcp`) içindir; REST uç noktalarına gönderildiğinde `401` döner.
+
 **HTTP durum kodlarının anlamı:**
 
 | Kod | Kullanım |
@@ -481,20 +503,53 @@ API, entity yerine **DTO** döner, enum değerlerini adıyla yazar (ör. `"statu
 | `404 Not Found` | Kayıt yok veya kullanıcının kapsamında değil (IDOR) |
 | `409 Conflict` | Seçilen saat dolu (randevu çakışması) |
 
-**Örnek randevu oluşturma isteği:**
+**Örnek randevu oluşturma isteği** (üye oturumuyla):
 
 ```http
 POST /api/appointments
 Content-Type: application/json
 
 {
-  "petId": 1,
-  "veterinarianId": 2,
-  "serviceItemId": 1,
-  "startTime": "2026-12-21T10:00:00",
-  "notes": "Kontrol muayenesi"
+  "petId": 2003,
+  "veterinarianId": 3,
+  "serviceItemId": 4,
+  "startTime": "2026-12-24T10:00:00",
+  "notes": "İç-dış parazit kontrolü"
 }
 ```
+
+**Cevap** — bitiş saati hizmet süresinden (20 dk) hesaplanır, randevu `Beklemede` durumunda oluşur:
+
+```http
+HTTP/1.1 201 Created
+Location: http://localhost:5098/api/appointments/1002
+Content-Type: application/json; charset=utf-8
+
+{
+  "id": 1002,
+  "petId": 2003,
+  "petName": "Karamel",
+  "veterinarianId": 3,
+  "veterinarianName": "Dr. Zeynep Kaya",
+  "clinicName": "Pati Veteriner Kliniği",
+  "serviceItemId": 4,
+  "serviceName": "İç-Dış Parazit Uygulaması",
+  "startTime": "2026-12-24T10:00:00",
+  "endTime": "2026-12-24T10:20:00",
+  "status": "Beklemede",
+  "statusName": "Beklemede",
+  "notes": "İç-dış parazit kontrolü",
+  "cancellationReason": null,
+  "diagnosis": null,
+  "treatment": null
+}
+```
+
+Aynı veterinere çakışan bir saat (ör. `10:10`) gönderildiğinde cevap `409 Conflict` olur ve `detail` alanında *"Veterinerin 24.12.2026 10:10-10:30 aralığında başka bir randevusu var."* açıklaması döner.
+
+**Swagger arayüzü (`/swagger`):** Tüm uç noktalar açıklamalarıyla listelenir ve tarayıcıdan denenebilir.
+
+![Swagger arayüzü](docs/screenshots/05-swagger.png)
 
 **LINQ kullanımı:**
 
@@ -608,7 +663,15 @@ Dosya kaydedilip Claude Desktop yeniden başlatılır. Örnek istek: *"Yarın i�
 npx @modelcontextprotocol/inspector
 ```
 
-Transport olarak **Streamable HTTP**, URL olarak `http://localhost:5098/mcp` seçilir; Authentication bölümünde `Authorization: Bearer <TOKEN>` başlığı eklenip *Connect* denir.
+*Add Servers → Add manually* ile Transport olarak **streamable-http**, URL olarak `http://localhost:5098/mcp` girilir. Sunucu kartındaki *Settings → Custom Headers* bölümüne `Authorization` anahtarı ve `Bearer <TOKEN>` değeri eklenir, ardından karttaki bağlantı anahtarı açılır ve **Tools** sekmesine geçilir. (Inspector'ın eski 0.x sürümlerinde aynı başlık bağlantı ekranındaki *Authentication* bölümünden eklenir.)
+
+### 9.4. MCP İstemcisinden Örnek Çağrı
+
+Aşağıdaki ekran görüntüsü, MCP Inspector (v2.13) ile örnek üye hesabından alınan token kullanılarak `/mcp` uç noktasına bağlanıldıktan sonra alınmıştır. Solda sunucunun yayınladığı **9 araç** Türkçe başlıklarıyla listelenmekte, sağda ise `asi_takvimi` aracının `gunSayisi = 60` parametresiyle çağrılmasının sonucu görülmektedir. Araç yalnızca token sahibinin hayvanlarını (Pamuk ve Karamel) döndürür; başka bir kullanıcının hayvan kimliği verildiğinde *"Bulunamadı"* hatası alınır. Güvenlik nedeniyle token değeri ekran görüntüsünde yer almaz.
+
+![MCP Inspector ile araç listesi ve asi_takvimi çağrısı](docs/screenshots/06-mcp-istemci.png)
+
+Aynı istemciden `randevu_olustur` aracı dolu bir saat için çağrıldığında randevu oluşturulmaz ve neden açıklanır: *"Çakışma: Veterinerin 21.12.2026 10:15-10:45 aralığında başka bir randevusu var. Lütfen başka bir saat seçiniz."*
 
 ---
 
@@ -622,13 +685,15 @@ Transport olarak **Streamable HTTP**, URL olarak `http://localhost:5098/mcp` se�
 
 ### 10.2. Adımlar
 
-```bash
+Komutlar PowerShell ve Bash'te aynı şekilde çalışır.
+
+```powershell
 # 1. Depoyu klonlayın
 git clone https://github.com/ismailalpakwork-ops/VeterinerKlinikSistemi.git
 cd VeterinerKlinikSistemi
 
 # 2. Bağlantı dizesini User Secrets ile tanımlayın
-dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=(localdb)\\MSSQLLocalDB;Database=VeterinerKlinikDb;Trusted_Connection=True;TrustServerCertificate=True"
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=(localdb)\MSSQLLocalDB;Database=VeterinerKlinikDb;Trusted_Connection=True;TrustServerCertificate=True"
 
 # 3. Uygulamayı çalıştırın
 dotnet run --launch-profile http
