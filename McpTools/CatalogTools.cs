@@ -72,16 +72,23 @@ public class CatalogTools
     }
 
     [McpServerTool(Name = "uygun_saatler", Title = "Uygun saatler", ReadOnly = true, Idempotent = true, OpenWorld = false)]
-    [Description("Bir veterinerin seçilen gün ve hizmet için boş randevu saatlerini döner. " +
-                 "Çalışma saatleri, klinik saatleri, geçmiş saatler ve mevcut randevular (çakışma) dikkate alınır.")]
-    public async Task<List<TimeSlotDto>> UygunSaatler(
-        [Description("Veteriner Id'si.")] int veterinerId,
-        [Description("Hizmet Id'si; randevu süresi buna göre hesaplanır.")] int hizmetId,
-        [Description("Gün, yyyy-MM-dd biçiminde.")] string tarih)
+    [Description("Seçilen gün ve hizmet için o gün boş olan veteriner hekimleri ve boş randevu saatlerini listeler. " +
+                 "Hekimin çalışma saatleri, klinik saatleri, geçmiş saatler, hizmet süresi ve mevcut randevular (çakışma) dikkate alınır. " +
+                 "veterinerId verilirse yalnızca o hekimin saatleri döner; boş saat yoksa liste boştur.")]
+    public async Task<List<AvailableVeterinarianDto>> UygunSaatler(
+        [Description("Hizmet Id'si (hizmetleri_listele); randevu süresi buna göre hesaplanır.")] int hizmetId,
+        [Description("Gün, yyyy-MM-dd biçiminde.")] string tarih,
+        [Description("İsteğe bağlı: yalnızca bu veteriner hekimin saatleri.")] int? veterinerId = null)
     {
-        var result = await _appointmentService.GetAvailableSlotsAsync(
-            veterinerId, hizmetId, McpHelpers.ParseDate(tarih, nameof(tarih)));
+        var result = await _appointmentService.FindAvailableVeterinariansAsync(new AvailableVeterinarianQuery
+        {
+            ServiceItemId = hizmetId,
+            Date = McpHelpers.ParseDate(tarih, nameof(tarih))
+        });
 
-        return McpHelpers.Unwrap(result);
+        return McpHelpers.Unwrap(result)
+            .Where(a => veterinerId is null || a.Veterinarian.Id == veterinerId)
+            .Select(a => a.ToDto())
+            .ToList();
     }
 }

@@ -60,23 +60,7 @@ public class PetsApiController : ApiControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<PetVaccineHistoryDto>> GetVaccines(int id)
     {
-        var pet = await _petService.GetMyPetByIdAsync(id);
-        if (!pet.Succeeded)
-            return Failure(pet);
-
-        var upcoming = await _vaccineService.GetMyScheduleAsync(id, UpcomingDays);
-        if (!upcoming.Succeeded)
-            return Failure(upcoming);
-
-        var p = pet.Data!;
-        return Ok(new PetVaccineHistoryDto(
-            p.Id,
-            p.Name,
-            p.Species,
-            p.VaccineRecords
-                .OrderByDescending(r => r.AppliedDate)
-                .Select(r => r.ToDto())
-                .ToList(),
-            upcoming.Data!));
+        var result = await _vaccineService.GetMyVaccineHistoryAsync(id, UpcomingDays);
+        return result.Succeeded ? Ok(result.Data![0]) : Failure(result);
     }
 }

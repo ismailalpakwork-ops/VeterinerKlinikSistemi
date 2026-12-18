@@ -22,7 +22,9 @@ public static class Specializations
         "Aşılama",
         "Dermatoloji",
         "Göz Hastalıkları",
-        "Doğum ve Jinekoloji"
+        "Doğum ve Jinekoloji",
+        "Küçük Hayvan",
+        "Egzotik Hayvan"
     ];
 
     /// <summary>Saklanan metni alanlara böler (boşlukları kırpar, tekrarları atar).</summary>

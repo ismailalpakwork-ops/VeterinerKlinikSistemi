@@ -41,4 +41,11 @@ public interface IVaccineService
     /// Başkasının hayvanının Id'si verilirse NotFound döner.
     /// </summary>
     Task<ServiceResult<List<VaccineScheduleItemDto>>> GetMyScheduleAsync(int? petId = null, int daysAhead = 30);
+
+    /// <summary>
+    /// Giriş yapan kullanıcının KENDİ hayvanlarının aşı geçmişi (tüm kayıtlar, yeniden eskiye) ve
+    /// <paramref name="daysAhead"/> gün içindeki yaklaşan/gecikmiş dozları. petId verilmezse tüm hayvanları döner;
+    /// başkasının hayvanının Id'si verilirse NotFound döner. REST API ve MCP aynı metodu kullanır.
+    /// </summary>
+    Task<ServiceResult<List<PetVaccineHistoryDto>>> GetMyVaccineHistoryAsync(int? petId = null, int daysAhead = 365);
 }

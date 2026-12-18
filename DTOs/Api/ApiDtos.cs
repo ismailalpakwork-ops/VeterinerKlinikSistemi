@@ -89,23 +89,6 @@ public record PetDto(
     DateOnly? BirthDate,
     decimal? WeightKg);
 
-/// <summary>Aşı kaydı (geçmiş): uygulanan aşı, tarih, sonraki doz ve uygulayan hekim.</summary>
-public record VaccineRecordDto(
-    int Id,
-    string VaccineName,
-    DateOnly AppliedDate,
-    DateOnly? NextDueDate,
-    string? VeterinarianName,
-    string? Notes);
-
-/// <summary>Bir hayvanın aşı geçmişi (tüm kayıtlar, yeniden eskiye) ve yaklaşan/gecikmiş dozları.</summary>
-public record PetVaccineHistoryDto(
-    int PetId,
-    string PetName,
-    string Species,
-    List<VaccineRecordDto> History,
-    List<VaccineScheduleItemDto> Upcoming);
-
 /// <summary>Erişim belirteci (Bearer token) isteği: /api/auth/token. MCP istemcileri bu belirteçle bağlanır.</summary>
 public class TokenRequestDto
 {
@@ -154,9 +137,6 @@ public static class ApiMappings
             a.StartTime, a.EndTime, (int)(a.EndTime - a.StartTime).TotalMinutes, a.Price,
             a.Status, a.Status.GetDisplayName(),
             a.Notes, a.CancellationReason, a.Diagnosis, a.Treatment);
-
-    public static VaccineRecordDto ToDto(this VaccineRecord r) =>
-        new(r.Id, r.VaccineName, r.AppliedDate, r.NextDueDate, r.Veterinarian?.FullName, r.Notes);
 
     public static PetDto ToDto(this Pet p) =>
         new(p.Id, p.Name, p.Species, p.Breed, p.Gender, p.Gender.GetDisplayName(), p.BirthDate, p.WeightKg);

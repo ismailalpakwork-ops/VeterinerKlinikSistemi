@@ -170,6 +170,58 @@ public class VaccineService : IVaccineService
         return ServiceResult<List<VaccineScheduleItemDto>>.Success(await BuildScheduleAsync(myPetIds, daysAhead));
     }
 
+    public async Task<ServiceResult<List<PetVaccineHistoryDto>>> GetMyVaccineHistoryAsync(int? petId = null, int daysAhead = 365)
+    {
+        var myPetIds = await _petService.GetMyPetIdsAsync();
+
+        if (petId is not null)
+        {
+            if (!myPetIds.Contains(petId.Value))
+                return ServiceResult<List<PetVaccineHistoryDto>>.NotFound(PetNotFound);
+            myPetIds = [petId.Value];
+        }
+
+        if (myPetIds.Count == 0)
+            return ServiceResult<List<PetVaccineHistoryDto>>.Success([]);
+
+        var pets = await _context.Pets
+            .AsNoTracking()
+            .Where(p => myPetIds.Contains(p.Id))
+            .OrderBy(p => p.Name)
+            .Select(p => new
+            {
+                p.Id,
+                p.Name,
+                p.Species,
+                History = p.VaccineRecords
+                    .OrderByDescending(r => r.AppliedDate)
+                    .ThenByDescending(r => r.Id)
+                    .Select(r => new VaccineRecordDto(
+                        r.Id,
+                        r.VaccineName,
+                        r.AppliedDate,
+                        r.NextDueDate,
+                        r.Veterinarian != null ? r.Veterinarian.FullName : null,
+                        r.Notes))
+                    .ToList()
+            })
+            .ToListAsync();
+
+        // Yaklaşan dozlar takvimle aynı kuralla (her aşının en son uygulaması esas alınarak) hesaplanır.
+        var upcoming = await BuildScheduleAsync(myPetIds, daysAhead);
+
+        var result = pets
+            .Select(p => new PetVaccineHistoryDto(
+                p.Id,
+                p.Name,
+                p.Species,
+                p.History,
+                upcoming.Where(u => u.PetId == p.Id).ToList()))
+            .ToList();
+
+        return ServiceResult<List<PetVaccineHistoryDto>>.Success(result);
+    }
+
     /// <summary>Verilen (yetki kontrolü yapılmış) hayvanların yaklaşan ve gecikmiş aşıları.</summary>
     private async Task<List<VaccineScheduleItemDto>> BuildScheduleAsync(List<int> petIds, int daysAhead)
     {

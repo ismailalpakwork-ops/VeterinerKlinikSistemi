@@ -99,7 +99,7 @@ public static class DbSeeder
         {
             new()
             {
-                FullName = "Dr. Ayşe Yılmaz", Specialization = "Dahiliye, Aşılama, Dermatoloji",
+                FullName = "Dr. Ayşe Yılmaz", Specialization = "Dahiliye, Aşılama, Dermatoloji, Küçük Hayvan",
                 Phone = "0532 111 22 33", Email = DemoVetEmail,
                 Availabilities = CreateAvailabilities(weekdays, new(9, 0), new(17, 0))
             },
@@ -112,7 +112,7 @@ public static class DbSeeder
             },
             new()
             {
-                FullName = "Dr. Zeynep Kaya", Specialization = "Genel Muayene, Aşılama",
+                FullName = "Dr. Zeynep Kaya", Specialization = "Genel Muayene, Aşılama, Egzotik Hayvan",
                 Phone = "0534 333 44 55", Email = "zeynep.kaya@patiklinik.com",
                 Availabilities = CreateAvailabilities(
                     new[] { DayOfWeek.Tuesday, DayOfWeek.Thursday, DayOfWeek.Saturday }, new(9, 0), new(15, 0))
