@@ -1,0 +1,57 @@
+@model PetDeletionSummaryDto
+@{
+    var pet = Model.Pet;
+    ViewData["Title"] = $"{pet.Name} - Sil";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="card shadow-sm border-danger">
+            <div class="card-body p-4">
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    <div class="pet-avatar">@pet.SpeciesIcon()</div>
+                    <div>
+                        <h1 class="h4 text-danger mb-0">@pet.Name silinsin mi?</h1>
+                        <div class="small text-muted">@pet.Species @(pet.Breed is { } b ? $"· {b}" : "")</div>
+                    </div>
+                </div>
+
+                <p>Bu işlem <strong>geri alınamaz</strong>.</p>
+
+                <dl class="row mb-3">
+                    <dt class="col-sm-5">Randevu kaydı</dt>
+                    <dd class="col-sm-7">@Model.AppointmentCount (@Model.ActiveAppointmentCount aktif)</dd>
+                    <dt class="col-sm-5">Aşı kaydı</dt>
+                    <dd class="col-sm-7">@Model.VaccineRecordCount</dd>
+                </dl>
+
+                @if (!Model.CanDelete)
+                {
+                    <div class="alert alert-danger small">
+                        <strong>Silinemez:</strong> Bu hayvanın ileri tarihli @Model.ActiveAppointmentCount aktif
+                        (beklemede veya onaylı) randevusu var. Önce
+                        <a asp-controller="Appointments" asp-action="Index" asp-route-PetId="@pet.Id" asp-route-Period="upcoming" class="alert-link">randevuyu iptal ediniz</a>.
+                    </div>
+                }
+                else if (Model.HasRelatedRecords)
+                {
+                    <div class="alert alert-warning small">
+                        <strong>Dikkat:</strong> Hayvanla birlikte ona bağlı
+                        <strong>@Model.AppointmentCount randevu</strong> (muayene notları dahil) ve
+                        <strong>@Model.VaccineRecordCount aşı kaydı</strong> da kalıcı olarak silinecektir.
+                        Aşı geçmişi ve muayene bilgileri bir daha görüntülenemez.
+                    </div>
+                }
+                else
+                {
+                    <div class="alert alert-info small">Bu hayvana bağlı randevu veya aşı kaydı bulunmuyor.</div>
+                }
+
+                <form asp-action="Delete" asp-route-id="@pet.Id" method="post" class="d-flex gap-2">
+                    <button type="submit" class="btn btn-danger" disabled="@(!Model.CanDelete)">Evet, Kalıcı Olarak Sil</button>
+                    <a asp-action="Details" asp-route-id="@pet.Id" class="btn btn-outline-secondary">Vazgeç</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

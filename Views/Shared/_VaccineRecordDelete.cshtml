@@ -1,0 +1,25 @@
+@* Aşı kaydı silme onayı (Admin ve Veteriner paneli). *@
+@using VeterinerKlinikSistemi.Models.Entities
+@model VaccineRecord
+
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="card shadow-sm border-danger">
+            <div class="card-body p-4">
+                <h1 class="h4 text-danger">Aşı kaydı silinsin mi?</h1>
+                <p>Bu işlem geri alınamaz. Kayıt silinirse hayvanın aşı takvimindeki ilgili hatırlatma da kalkar.</p>
+                <dl class="row mb-3">
+                    <dt class="col-sm-4">Hayvan</dt><dd class="col-sm-8">@Model.Pet?.Name (@Model.Pet?.Species) — @Model.Pet?.Owner?.FullName</dd>
+                    <dt class="col-sm-4">Aşı</dt><dd class="col-sm-8">@Model.VaccineName</dd>
+                    <dt class="col-sm-4">Uygulama</dt><dd class="col-sm-8">@Model.AppliedDate.ToString("dd.MM.yyyy")</dd>
+                    <dt class="col-sm-4">Sonraki Doz</dt><dd class="col-sm-8">@(Model.NextDueDate?.ToString("dd.MM.yyyy") ?? "—")</dd>
+                    <dt class="col-sm-4">Uygulayan</dt><dd class="col-sm-8">@(Model.Veterinarian?.FullName ?? "—")</dd>
+                </dl>
+                <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="d-flex gap-2">
+                    <button type="submit" class="btn btn-danger">Evet, Sil</button>
+                    <a asp-action="Index" asp-route-petId="@Model.PetId" class="btn btn-outline-secondary">Vazgeç</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,3 +1,4 @@
+using VeterinerKlinikSistemi.DTOs;
 using VeterinerKlinikSistemi.Models.Entities;
 
 namespace VeterinerKlinikSistemi.Services;
@@ -40,4 +41,13 @@ public interface IPetService
     Task<ServiceResult<Pet>> CreateMyPetAsync(Pet pet);
 
     Task<ServiceResult> UpdateMyPetAsync(Pet pet);
+
+    /// <summary>Silme onay ekranı için kendi hayvanı ve bağlı randevu/aşı kaydı sayıları.</summary>
+    Task<ServiceResult<PetDeletionSummaryDto>> GetMyPetDeletionSummaryAsync(int id);
+
+    /// <summary>
+    /// Kendi hayvanını siler (bağlı randevu ve aşı kayıtları da silinir). Başkasının hayvanı → NotFound,
+    /// ileri tarihli aktif randevu varsa → Conflict.
+    /// </summary>
+    Task<ServiceResult> DeleteMyPetAsync(int id);
 }

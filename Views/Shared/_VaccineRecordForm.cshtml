@@ -1,0 +1,73 @@
+@* Admin ve Veteriner panelindeki aşı kaydı formu. Gönderilen alanlar: Record.* (controller Bind ile sınırlar). *@
+@using VeterinerKlinikSistemi.Models.Entities
+@model VaccineRecordFormViewModel
+
+<div asp-validation-summary="ModelOnly" class="alert alert-danger py-2" role="alert"></div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-6">
+        <label asp-for="Record.PetId" class="form-label"></label>
+        @if (Model.IsEdit)
+        {
+            <input class="form-control" value="@Model.PetDisplayName" disabled />
+            <div class="form-text">Aşı kaydı başka bir hayvana taşınamaz.</div>
+        }
+        else
+        {
+            <select asp-for="Record.PetId" asp-items="Model.PetOptions" class="form-select">
+                <option value="">-- Hayvan seçiniz --</option>
+            </select>
+            <span asp-validation-for="Record.PetId" class="text-danger small"></span>
+        }
+    </div>
+    <div class="col-md-6">
+        <label asp-for="Record.VaccineName" class="form-label"></label>
+        <input asp-for="Record.VaccineName" class="form-control" placeholder="Ör. Kuduz, Karma (DHPPi), Lösemi" list="vaccine-suggestions" />
+        <datalist id="vaccine-suggestions">
+            <option value="Kuduz"></option>
+            <option value="Karma (DHPPi)"></option>
+            <option value="Leptospiroz"></option>
+            <option value="Bronşin (Kennel Cough)"></option>
+            <option value="Corona"></option>
+            <option value="Kedi Karma (FVRCP)"></option>
+            <option value="Lösemi (FeLV)"></option>
+            <option value="İç Parazit"></option>
+            <option value="Dış Parazit"></option>
+        </datalist>
+        <span asp-validation-for="Record.VaccineName" class="text-danger small"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="Record.AppliedDate" class="form-label"></label>
+        <input asp-for="Record.AppliedDate" type="date" class="form-control"
+               value="@(Model.Record.AppliedDate == default ? "" : Model.Record.AppliedDate.ToString("yyyy-MM-dd"))"
+               max="@DateTime.Today.ToString("yyyy-MM-dd")" />
+        <span asp-validation-for="Record.AppliedDate" class="text-danger small"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="Record.NextDueDate" class="form-label"></label>
+        <input asp-for="Record.NextDueDate" type="date" class="form-control"
+               value="@Model.Record.NextDueDate?.ToString("yyyy-MM-dd")" />
+        <div class="form-text">Boş bırakılırsa aşı takviminde hatırlatma oluşmaz.</div>
+        <span asp-validation-for="Record.NextDueDate" class="text-danger small"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="Record.VeterinarianId" class="form-label"></label>
+        @if (Model.FixedVeterinarianName is not null)
+        {
+            <input class="form-control" value="@Model.FixedVeterinarianName" disabled />
+            <div class="form-text">Kayıt sizin adınıza girilir.</div>
+        }
+        else
+        {
+            <select asp-for="Record.VeterinarianId" asp-items="Model.VeterinarianOptions" class="form-select">
+                <option value="">— Belirtilmedi —</option>
+            </select>
+            <span asp-validation-for="Record.VeterinarianId" class="text-danger small"></span>
+        }
+    </div>
+    <div class="col-12">
+        <label asp-for="Record.Notes" class="form-label"></label>
+        <textarea asp-for="Record.Notes" class="form-control" rows="3" maxlength="500" placeholder="Seri no, reaksiyon vb."></textarea>
+        <span asp-validation-for="Record.Notes" class="text-danger small"></span>
+    </div>
+</div>

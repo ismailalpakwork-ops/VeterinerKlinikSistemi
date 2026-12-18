@@ -1,0 +1,6 @@
+@* Virgülle ayrılmış uzmanlık alanlarını rozet olarak gösterir. Model: Veterinarian.Specialization *@
+@model string?
+@foreach (var s in Specializations.Split(Model))
+{
+    <span class="badge rounded-pill text-bg-info bg-opacity-25 text-info-emphasis border border-info-subtle fw-normal me-1">@s</span>
+}

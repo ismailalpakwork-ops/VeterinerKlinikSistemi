@@ -1,0 +1,78 @@
+@* Admin ve Veteriner panelindeki aşı kayıtları listesi: hayvan filtresi + tablo. *@
+@using VeterinerKlinikSistemi.Models.Entities
+@model VaccineRecordListViewModel
+
+<form method="get" asp-action="Index" class="card card-body shadow-sm border-0 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-6">
+            <label for="petId" class="form-label small mb-1">Hayvan</label>
+            <select id="petId" name="petId" class="form-select form-select-sm">
+                <option value="">Tüm hastalar</option>
+                @foreach (var p in Model.Pets)
+                {
+                    <option value="@p.Id" selected="@(Model.PetId == p.Id)">@p.Name (@p.Species) — @p.Owner?.FullName</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-6 d-flex gap-2">
+            <button type="submit" class="btn btn-sm btn-primary">Filtrele</button>
+            <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Temizle</a>
+        </div>
+    </div>
+</form>
+
+@if (Model.Records.Count == 0)
+{
+    <div class="alert alert-info">Gösterilecek aşı kaydı bulunamadı.</div>
+}
+else
+{
+    <div class="small text-muted mb-2">@Model.Records.Count kayıt listeleniyor.</div>
+    <div class="card shadow-sm border-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Hayvan</th>
+                        <th>Sahibi</th>
+                        <th>Aşı</th>
+                        <th>Uygulama</th>
+                        <th>Sonraki Doz</th>
+                        <th>Uygulayan</th>
+                        <th class="text-end">İşlemler</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in Model.Records)
+                    {
+                        var overdue = r.NextDueDate is { } due && due < DateOnly.FromDateTime(DateTime.Today);
+                        <tr>
+                            <td>@r.Pet?.Name <div class="small text-muted">@r.Pet?.Species</div></td>
+                            <td class="small">@r.Pet?.Owner?.FullName</td>
+                            <td class="fw-semibold">@r.VaccineName
+                                @if (!string.IsNullOrEmpty(r.Notes))
+                                {
+                                    <div class="small text-muted fw-normal">@r.Notes</div>
+                                }
+                            </td>
+                            <td class="text-nowrap">@r.AppliedDate.ToString("dd.MM.yyyy")</td>
+                            <td class="text-nowrap @(overdue ? "text-danger fw-semibold" : "")">@(r.NextDueDate?.ToString("dd.MM.yyyy") ?? "—")</td>
+                            <td class="small">@(r.Veterinarian?.FullName ?? "—")</td>
+                            <td class="text-end text-nowrap">
+                                @if (Model.CanEdit(r))
+                                {
+                                    <a asp-action="Edit" asp-route-id="@r.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
+                                    <a asp-action="Delete" asp-route-id="@r.Id" class="btn btn-sm btn-outline-danger">Sil</a>
+                                }
+                                else
+                                {
+                                    <span class="small text-muted" title="Yalnızca kaydı giren hekim düzenleyebilir">Salt okunur</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

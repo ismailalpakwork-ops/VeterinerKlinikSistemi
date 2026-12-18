@@ -10,11 +10,6 @@
         <span asp-validation-for="Veterinarian.FullName" class="text-danger small"></span>
     </div>
     <div class="col-md-6">
-        <label asp-for="Veterinarian.Specialization" class="form-label"></label>
-        <input asp-for="Veterinarian.Specialization" class="form-control" placeholder="Ör. Cerrahi" />
-        <span asp-validation-for="Veterinarian.Specialization" class="text-danger small"></span>
-    </div>
-    <div class="col-md-6">
         <label asp-for="Veterinarian.Phone" class="form-label"></label>
         <input asp-for="Veterinarian.Phone" class="form-control" placeholder="05xx xxx xx xx" />
         <span asp-validation-for="Veterinarian.Phone" class="text-danger small"></span>
@@ -37,6 +32,28 @@
             <label asp-for="Veterinarian.IsActive" class="form-check-label"></label>
         </div>
     </div>
+</div>
+
+<hr />
+<h2 class="h6 text-uppercase text-muted mb-1">@Html.DisplayNameFor(m => m.SelectedSpecializations)</h2>
+<p class="form-text mt-0">Birden fazla alan seçilebilir. Seçilenler listelerde rozet olarak gösterilir.</p>
+<div class="mb-3">
+    @{
+        // Hazır listede olmayan eski/elle girilmiş değerler de kaybolmasın diye kutu olarak gösterilir.
+        var specOptions = Specializations.Options
+            .Concat(Model.SelectedSpecializations.Where(s => !Specializations.Options.Contains(s, StringComparer.CurrentCultureIgnoreCase)))
+            .ToList();
+    }
+    @for (var i = 0; i < specOptions.Count; i++)
+    {
+        var spec = specOptions[i];
+        <div class="form-check form-check-inline border rounded px-4 py-2 me-2 mb-2">
+            <input class="form-check-input" type="checkbox" name="SelectedSpecializations" value="@spec" id="spec-@i"
+                   checked="@Model.SelectedSpecializations.Contains(spec, StringComparer.CurrentCultureIgnoreCase)" />
+            <label class="form-check-label" for="spec-@i">@spec</label>
+        </div>
+    }
+    <div><span asp-validation-for="SelectedSpecializations" class="text-danger small"></span></div>
 </div>
 
 <hr />

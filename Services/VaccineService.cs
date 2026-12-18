@@ -9,6 +9,9 @@ public class VaccineService : IVaccineService
 {
     private const string PetNotFound = "Hayvan bulunamadı.";
     private const string RecordNotFound = "Aşı kaydı bulunamadı.";
+    private const string StaffOnly = "Aşı kayıtlarını yalnızca veteriner hekimler ve yönetici yönetebilir.";
+    private const string NotLinkedToVeterinarian =
+        "Hesabınız bir veteriner kaydına bağlı değil. Lütfen yönetici ile iletişime geçiniz.";
     private const int MaxDaysAhead = 365;
 
     private readonly ApplicationDbContext _context;
@@ -60,8 +63,16 @@ public class VaccineService : IVaccineService
 
     public async Task<ServiceResult<VaccineRecord>> AddAsync(VaccineRecord record)
     {
-        if (!await _petService.CanViewAsync(record.PetId))
+        var scope = await ManageScopeAsync();
+        if (!scope.Succeeded)
+            return ServiceResult<VaccineRecord>.From(scope);
+
+        if (!await scope.Data!.Pets.AnyAsync(p => p.Id == record.PetId))
             return ServiceResult<VaccineRecord>.NotFound(PetNotFound);
+
+        // Kaydı bir veteriner giriyorsa "uygulayan veteriner" her zaman kendisidir.
+        if (scope.Data.VeterinarianId is { } myVetId)
+            record.VeterinarianId = myVetId;
 
         var check = await ValidateAsync(record);
         if (!check.Succeeded)
@@ -73,8 +84,8 @@ public class VaccineService : IVaccineService
             VaccineName = record.VaccineName.Trim(),
             AppliedDate = record.AppliedDate,
             NextDueDate = record.NextDueDate,
-            VeterinarianId = await ResolveVeterinarianIdAsync(record.VeterinarianId),
-            Notes = record.Notes?.Trim()
+            VeterinarianId = record.VeterinarianId,
+            Notes = string.IsNullOrWhiteSpace(record.Notes) ? null : record.Notes.Trim()
         };
 
         _context.VaccineRecords.Add(entity);
@@ -84,12 +95,20 @@ public class VaccineService : IVaccineService
 
     public async Task<ServiceResult> UpdateAsync(VaccineRecord record)
     {
-        var entity = await _context.VaccineRecords.FindAsync(record.Id);
-        if (entity is null || !await _petService.CanViewAsync(entity.PetId))
+        var scope = await ManageScopeAsync();
+        if (!scope.Succeeded)
+            return scope;
+
+        var entity = await scope.Data!.EditableRecords.FirstOrDefaultAsync(r => r.Id == record.Id);
+        if (entity is null)
             return ServiceResult.NotFound(RecordNotFound);
 
         // Kayıt başka bir hayvana taşınamaz; PetId her zaman mevcut kayıttan alınır.
         record.PetId = entity.PetId;
+
+        // Veteriner kaydı başka hekime devredemez; Admin seçimi serbesttir.
+        if (scope.Data.VeterinarianId is { } myVetId)
+            record.VeterinarianId = myVetId;
 
         var check = await ValidateAsync(record);
         if (!check.Succeeded)
@@ -98,8 +117,8 @@ public class VaccineService : IVaccineService
         entity.VaccineName = record.VaccineName.Trim();
         entity.AppliedDate = record.AppliedDate;
         entity.NextDueDate = record.NextDueDate;
-        entity.VeterinarianId = await ResolveVeterinarianIdAsync(record.VeterinarianId);
-        entity.Notes = record.Notes?.Trim();
+        entity.VeterinarianId = record.VeterinarianId;
+        entity.Notes = string.IsNullOrWhiteSpace(record.Notes) ? null : record.Notes.Trim();
 
         await _context.SaveChangesAsync();
         return ServiceResult.Success();
@@ -107,8 +126,12 @@ public class VaccineService : IVaccineService
 
     public async Task<ServiceResult> DeleteAsync(int id)
     {
-        var entity = await _context.VaccineRecords.FindAsync(id);
-        if (entity is null || !await _petService.CanViewAsync(entity.PetId))
+        var scope = await ManageScopeAsync();
+        if (!scope.Succeeded)
+            return scope;
+
+        var entity = await scope.Data!.EditableRecords.FirstOrDefaultAsync(r => r.Id == id);
+        if (entity is null)
             return ServiceResult.NotFound(RecordNotFound);
 
         _context.VaccineRecords.Remove(entity);
@@ -207,16 +230,95 @@ public class VaccineService : IVaccineService
         return ServiceResult.Success();
     }
 
+    // ================================================================ Yönetim kapsamı
+
+    public async Task<ServiceResult<List<Pet>>> GetManageablePetsAsync()
+    {
+        var scope = await ManageScopeAsync();
+        if (!scope.Succeeded)
+            return ServiceResult<List<Pet>>.From(scope);
+
+        var pets = await scope.Data!.Pets
+            .AsNoTracking()
+            .Include(p => p.Owner)
+            .OrderBy(p => p.Name)
+            .ToListAsync();
+
+        return ServiceResult<List<Pet>>.Success(pets);
+    }
+
+    public async Task<ServiceResult<List<VaccineRecord>>> GetManageableRecordsAsync(int? petId = null)
+    {
+        var scope = await ManageScopeAsync();
+        if (!scope.Succeeded)
+            return ServiceResult<List<VaccineRecord>>.From(scope);
+
+        var query = scope.Data!.Records;
+        if (petId is not null)
+            query = query.Where(r => r.PetId == petId);
+
+        var records = await query
+            .AsNoTracking()
+            .Include(r => r.Pet!).ThenInclude(p => p.Owner)
+            .Include(r => r.Veterinarian)
+            .OrderByDescending(r => r.AppliedDate)
+            .ThenBy(r => r.Pet!.Name)
+            .ToListAsync();
+
+        return ServiceResult<List<VaccineRecord>>.Success(records);
+    }
+
+    public async Task<ServiceResult<VaccineRecord>> GetEditableByIdAsync(int id)
+    {
+        var scope = await ManageScopeAsync();
+        if (!scope.Succeeded)
+            return ServiceResult<VaccineRecord>.From(scope);
+
+        var record = await scope.Data!.EditableRecords
+            .AsNoTracking()
+            .Include(r => r.Pet!).ThenInclude(p => p.Owner)
+            .Include(r => r.Veterinarian)
+            .FirstOrDefaultAsync(r => r.Id == id);
+
+        return record is null
+            ? ServiceResult<VaccineRecord>.NotFound(RecordNotFound)
+            : ServiceResult<VaccineRecord>.Success(record);
+    }
+
+    /// <summary>Yazma işlemlerinin kapsamı: erişilebilen hastalar, görülebilen ve değiştirilebilen kayıtlar.</summary>
+    private sealed record ManageScope(
+        IQueryable<Pet> Pets,
+        IQueryable<VaccineRecord> Records,
+        IQueryable<VaccineRecord> EditableRecords,
+        int? VeterinarianId);
+
     /// <summary>
-    /// Kaydı bir veteriner giriyorsa "uygulayan veteriner" her zaman kendisidir;
-    /// başka veteriner adına kayıt açamaz. Diğer roller seçimi serbest bırakır.
+    /// Admin: her şey. Veteriner: kendi kliniğinde (o klinikteki herhangi bir hekimden) randevusu olan hastalar;
+    /// kayıtları görür, ancak yalnızca kendi uyguladığı kayıtları düzenleyip silebilir. Diğer roller: Forbidden.
     /// </summary>
-    private async Task<int?> ResolveVeterinarianIdAsync(int? requested)
+    private async Task<ServiceResult<ManageScope>> ManageScopeAsync()
     {
         if (_currentUser.IsAdmin)
-            return requested;
+        {
+            return ServiceResult<ManageScope>.Success(
+                new ManageScope(_context.Pets, _context.VaccineRecords, _context.VaccineRecords, null));
+        }
 
-        var myVetId = await _veterinarianService.GetCurrentVeterinarianIdAsync();
-        return myVetId ?? requested;
+        if (!_currentUser.IsVeterinarian)
+            return ServiceResult<ManageScope>.Forbidden(StaffOnly);
+
+        var vet = await _veterinarianService.GetCurrentVeterinarianAsync();
+        if (vet is null)
+            return ServiceResult<ManageScope>.Forbidden(NotLinkedToVeterinarian);
+
+        var vetId = vet.Id;
+        var clinicId = vet.ClinicId;
+
+        var pets = _context.Pets.Where(p => p.Appointments.Any(a => a.Veterinarian!.ClinicId == clinicId));
+        var records = _context.VaccineRecords.Where(r =>
+            r.Pet!.Appointments.Any(a => a.Veterinarian!.ClinicId == clinicId));
+        var editable = records.Where(r => r.VeterinarianId == vetId);
+
+        return ServiceResult<ManageScope>.Success(new ManageScope(pets, records, editable, vetId));
     }
 }

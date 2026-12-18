@@ -7,8 +7,9 @@ using VeterinerKlinikSistemi.Services;
 namespace VeterinerKlinikSistemi.Areas.Uye.Controllers;
 
 /// <summary>
-/// "Hayvanlarım": kullanıcının kendi evcil hayvanlarını listeleme, ekleme, düzenleme ve detay
-/// (aşı kayıtları, aşı takvimi, randevu/muayene geçmişi). Sahip bilgisi formdan alınmaz.
+/// "Hayvanlarım": kullanıcının kendi evcil hayvanlarını listeleme, ekleme, düzenleme, onaylı silme
+/// ve detay (aşı kayıtları, aşı takvimi, randevu/muayene geçmişi). Sahip bilgisi formdan alınmaz.
+/// Aşı kayıtları burada salt okunurdur; ekleme/düzenleme veteriner ve yönetici panelindedir.
 /// </summary>
 public class PetsController : MemberPanelControllerBase
 {
@@ -99,5 +100,33 @@ public class PetsController : MemberPanelControllerBase
 
         AddErrors(result);
         return View(pet);
+    }
+
+    // GET /Uye/Pets/Delete/5 — onay ekranı; başkasının hayvanı ise 404.
+    [HttpGet]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var result = await _petService.GetMyPetDeletionSummaryAsync(id);
+        if (!result.Succeeded)
+            return ToHttpFailure(result) ?? BadRequest();
+
+        return View(result.Data);
+    }
+
+    [HttpPost, ActionName("Delete")]
+    public async Task<IActionResult> DeleteConfirmed(int id)
+    {
+        var result = await _petService.DeleteMyPetAsync(id);
+        if (result.Succeeded)
+        {
+            Success("Hayvan kaydı ve bağlı tüm randevu/aşı kayıtları silindi.");
+            return RedirectToAction(nameof(Index));
+        }
+
+        if (ToHttpFailure(result) is { } failure)
+            return failure;
+
+        Error(result.ErrorMessage);
+        return RedirectToAction(nameof(Delete), new { id });
     }
 }

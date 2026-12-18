@@ -104,7 +104,7 @@ public class VeterinarianService : IVeterinarianService
         var entity = new Veterinarian
         {
             FullName = veterinarian.FullName.Trim(),
-            Specialization = veterinarian.Specialization.Trim(),
+            Specialization = Specializations.Normalize(veterinarian.Specialization),
             Phone = veterinarian.Phone?.Trim(),
             Email = veterinarian.Email?.Trim(),
             IsActive = veterinarian.IsActive,
@@ -153,7 +153,7 @@ public class VeterinarianService : IVeterinarianService
             return userId;
 
         entity.FullName = veterinarian.FullName.Trim();
-        entity.Specialization = veterinarian.Specialization.Trim();
+        entity.Specialization = Specializations.Normalize(veterinarian.Specialization);
         entity.Phone = veterinarian.Phone?.Trim();
         entity.Email = veterinarian.Email?.Trim();
         entity.IsActive = veterinarian.IsActive;
@@ -236,6 +236,9 @@ public class VeterinarianService : IVeterinarianService
 
     private async Task<ServiceResult> ValidateAsync(Veterinarian veterinarian, NewVetAccountDto? newAccount)
     {
+        // Çoklu uzmanlık "A, B" biçiminde saklanır; uzunluk (100) kontrolü standart biçim üzerinden yapılır.
+        veterinarian.Specialization = Specializations.Normalize(veterinarian.Specialization);
+
         var validation = EntityValidator.Validate(veterinarian);
         if (!validation.Succeeded)
             return validation;

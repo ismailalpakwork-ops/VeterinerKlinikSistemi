@@ -40,7 +40,7 @@ else
                         <tr>
                             <td>
                                 <a asp-action="Details" asp-route-id="@v.Id" class="fw-semibold text-decoration-none">@v.FullName</a>
-                                <div class="small text-muted">@v.Specialization</div>
+                                <div class="small mt-1"><partial name="_SpecializationBadges" model="v.Specialization" /></div>
                             </td>
                             <td>@v.Clinic?.Name</td>
                             <td style="max-width: 20rem">

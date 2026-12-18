@@ -51,6 +51,8 @@ public class VeterinariansController : AdminControllerBase
         if (model.CreateNewAccount)
             model.Veterinarian.UserId = null;
 
+        PrepareSpecializations(model);
+
         if (ModelState.IsValid)
         {
             var result = await _veterinarianService.CreateAsync(
@@ -83,6 +85,7 @@ public class VeterinariansController : AdminControllerBase
             Veterinarian = vet,
             SelectedServiceIds = vet.ServiceItems.Select(s => s.Id).ToList()
         };
+        model.LoadSpecializations();
         await LoadOptionsAsync(model);
         return View(model);
     }
@@ -95,6 +98,8 @@ public class VeterinariansController : AdminControllerBase
 
         if (model.CreateNewAccount)
             model.Veterinarian.UserId = null;
+
+        PrepareSpecializations(model);
 
         if (ModelState.IsValid)
         {
@@ -138,6 +143,19 @@ public class VeterinariansController : AdminControllerBase
 
         Error(result.ErrorMessage);
         return RedirectToAction(nameof(Delete), new { id });
+    }
+
+    /// <summary>
+    /// Uzmanlık alanı formda checkbox listesi olarak gelir; entity'deki tek metin alanı buradan doldurulur.
+    /// Bu alan formdan doğrudan bağlanmadığı için onun "zorunlu" hatası kaldırılır; boş seçim ve uzunluk
+    /// hatası işaretleme listesinin altında gösterilmek üzere SelectedSpecializations alanına yazılır.
+    /// </summary>
+    private void PrepareSpecializations(VeterinarianFormViewModel model)
+    {
+        var error = model.ApplySpecializations();
+        ModelState.Remove("Veterinarian.Specialization");
+        if (error is not null)
+            ModelState.AddModelError(nameof(VeterinarianFormViewModel.SelectedSpecializations), error);
     }
 
     private async Task LoadOptionsAsync(VeterinarianFormViewModel model)

@@ -1,0 +1,93 @@
+@model Appointment
+@{
+    ViewData["Title"] = $"Randevu #{Model.Id}";
+    var pet = Model.Pet;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h1 class="h3 mb-0">Randevu #@Model.Id</h1>
+        <div class="text-muted small">@Model.StartTime.ToString("dd.MM.yyyy dddd, HH:mm") - @Model.EndTime.ToString("HH:mm")</div>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+        <partial name="_AppointmentStatusBadge" model="Model.Status" />
+        <partial name="_AdminAppointmentActions" model="Model" />
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-white fw-semibold">Randevu Bilgileri</div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Hizmet</dt>
+                    <dd class="col-sm-8">@Model.ServiceItem?.Name <span class="small text-muted">(@Model.ServiceItem?.DurationMinutes dk)</span></dd>
+                    <dt class="col-sm-4">Veteriner</dt>
+                    <dd class="col-sm-8">@Model.Veterinarian?.FullName
+                        <div class="small mt-1"><partial name="_SpecializationBadges" model="Model.Veterinarian?.Specialization" /></div>
+                    </dd>
+                    <dt class="col-sm-4">Klinik</dt>
+                    <dd class="col-sm-8">@Model.Veterinarian?.Clinic?.Name</dd>
+                    <dt class="col-sm-4">Şikayet / Not</dt>
+                    <dd class="col-sm-8">@(Model.Notes ?? "—")</dd>
+                    <dt class="col-sm-4">Oluşturulma</dt>
+                    <dd class="col-sm-8">@Model.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</dd>
+                    @if (Model.Status == AppointmentStatus.IptalEdildi)
+                    {
+                        <dt class="col-sm-4">İptal Gerekçesi</dt>
+                        <dd class="col-sm-8">@(Model.CancellationReason ?? "—")</dd>
+                    }
+                </dl>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-white fw-semibold">Hasta ve Sahibi</div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Hasta</dt>
+                    <dd class="col-sm-8">@pet?.Name</dd>
+                    <dt class="col-sm-4">Tür / Irk</dt>
+                    <dd class="col-sm-8">@pet?.Species @(pet?.Breed is { } b ? $"/ {b}" : "")</dd>
+                    <dt class="col-sm-4">Sahibi</dt>
+                    <dd class="col-sm-8">@pet?.Owner?.FullName</dd>
+                    <dt class="col-sm-4">İletişim</dt>
+                    <dd class="col-sm-8">@pet?.Owner?.Email @(pet?.Owner?.PhoneNumber is { } tel ? $"· {tel}" : "")</dd>
+                </dl>
+                <a asp-controller="Vaccines" asp-action="Index" asp-route-petId="@Model.PetId" class="btn btn-sm btn-outline-primary mt-2">💉 Aşı Kayıtları</a>
+            </div>
+        </div>
+    </div>
+
+    @if (Model.Status == AppointmentStatus.Tamamlandi)
+    {
+        <div class="col-12">
+            <div class="card shadow-sm border-0 border-start border-4 border-success">
+                <div class="card-header bg-white fw-semibold">Muayene Kaydı</div>
+                <div class="card-body">
+                    @if (Model.ExaminationNotes is null)
+                    {
+                        <p class="text-muted mb-0">Veteriner henüz muayene notu girmedi.</p>
+                    }
+                    else
+                    {
+                        <dl class="row mb-0">
+                            <dt class="col-sm-2">Teşhis</dt>
+                            <dd class="col-sm-10">@Model.Diagnosis</dd>
+                            <dt class="col-sm-2">Muayene Notu</dt>
+                            <dd class="col-sm-10" style="white-space: pre-line">@Model.ExaminationNotes</dd>
+                            <dt class="col-sm-2">Tedavi Özeti</dt>
+                            <dd class="col-sm-10" style="white-space: pre-line">@(Model.Treatment ?? "—")</dd>
+                        </dl>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<div class="mt-3">
+    <a asp-action="Index" class="btn btn-outline-secondary">← Randevular</a>
+</div>

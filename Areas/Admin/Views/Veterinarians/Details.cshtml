@@ -6,7 +6,7 @@
 <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
     <div>
         <h1 class="h3 mb-0">@Model.FullName <partial name="_ActiveBadge" model="Model.IsActive" /></h1>
-        <div class="text-muted">@Model.Specialization · @Model.Clinic?.Name</div>
+        <div class="text-muted"><partial name="_SpecializationBadges" model="Model.Specialization" /> · @Model.Clinic?.Name</div>
     </div>
     <div class="btn-group">
         <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">Düzenle</a>

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using VeterinerKlinikSistemi.Data;
+using VeterinerKlinikSistemi.DTOs;
 using VeterinerKlinikSistemi.Models.Entities;
 
 namespace VeterinerKlinikSistemi.Services;
@@ -152,19 +153,16 @@ public class PetService : IPetService
         return ServiceResult.Success();
     }
 
-    public async Task<ServiceResult> DeleteAsync(int id)
+    public Task<ServiceResult> DeleteAsync(int id) => DeleteInScopeAsync(EditablePets(), id);
+
+    /// <summary>Silinecek kayıt yalnızca verilen kapsamda aranır; kapsam dışı Id → NotFound (IDOR).</summary>
+    private async Task<ServiceResult> DeleteInScopeAsync(IQueryable<Pet> scope, int id)
     {
-        var entity = await EditablePets().FirstOrDefaultAsync(p => p.Id == id);
+        var entity = await scope.FirstOrDefaultAsync(p => p.Id == id);
         if (entity is null)
             return ServiceResult.NotFound(PetNotFound);
 
-        var now = DateTime.Now;
-        var hasActiveAppointment = await _context.Appointments.AnyAsync(a =>
-            a.PetId == id &&
-            a.StartTime > now &&
-            (a.Status == AppointmentStatus.Beklemede || a.Status == AppointmentStatus.Onaylandi));
-
-        if (hasActiveAppointment)
+        if (await ActiveAppointments(id).AnyAsync())
             return ServiceResult.Conflict("Bu hayvanın ileri tarihli aktif randevusu var. Önce randevuyu iptal ediniz.");
 
         _context.Pets.Remove(entity); // Aşı ve randevu kayıtları cascade ile silinir.
@@ -210,7 +208,34 @@ public class PetService : IPetService
 
     public Task<ServiceResult> UpdateMyPetAsync(Pet pet) => UpdateInScopeAsync(MyPets(), pet);
 
+    public async Task<ServiceResult<PetDeletionSummaryDto>> GetMyPetDeletionSummaryAsync(int id)
+    {
+        var pet = await MyPets().AsNoTracking().FirstOrDefaultAsync(p => p.Id == id);
+        if (pet is null)
+            return ServiceResult<PetDeletionSummaryDto>.NotFound(PetNotFound);
+
+        return ServiceResult<PetDeletionSummaryDto>.Success(new PetDeletionSummaryDto
+        {
+            Pet = pet,
+            AppointmentCount = await _context.Appointments.CountAsync(a => a.PetId == id),
+            ActiveAppointmentCount = await ActiveAppointments(id).CountAsync(),
+            VaccineRecordCount = await _context.VaccineRecords.CountAsync(v => v.PetId == id)
+        });
+    }
+
+    public Task<ServiceResult> DeleteMyPetAsync(int id) => DeleteInScopeAsync(MyPets(), id);
+
     // ================================================================ Yardımcı
+
+    /// <summary>Hayvanın ileri tarihli, iptal edilmemiş/tamamlanmamış (Beklemede, Onaylandı) randevuları.</summary>
+    private IQueryable<Appointment> ActiveAppointments(int petId)
+    {
+        var now = DateTime.Now;
+        return _context.Appointments.Where(a =>
+            a.PetId == petId &&
+            a.StartTime > now &&
+            (a.Status == AppointmentStatus.Beklemede || a.Status == AppointmentStatus.Onaylandi));
+    }
 
     /// <summary>Yeni kayıt yalnızca izin verilen alanlardan oluşturulur (mass assignment engeli).</summary>
     private async Task<ServiceResult<Pet>> AddPetAsync(Pet pet, string ownerId)

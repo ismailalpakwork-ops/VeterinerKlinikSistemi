@@ -6,7 +6,7 @@
 
 <div class="mb-3">
     <h1 class="h3 mb-0">Hoş geldiniz, @vet.FullName</h1>
-    <div class="text-muted small">@vet.Specialization · @vet.Clinic?.Name · @DateTime.Today.ToString("dd MMMM yyyy, dddd")</div>
+    <div class="text-muted small"><partial name="_SpecializationBadges" model="vet.Specialization" /> · @vet.Clinic?.Name · @DateTime.Today.ToString("dd MMMM yyyy, dddd")</div>
 </div>
 
 @if (!vet.IsActive)

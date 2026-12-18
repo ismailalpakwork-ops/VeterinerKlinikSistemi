@@ -1,0 +1,38 @@
+@model Appointment
+@{
+    ViewData["Title"] = "Randevu Sil";
+    var active = Model.Status is AppointmentStatus.Beklemede or AppointmentStatus.Onaylandi && Model.StartTime > DateTime.Now;
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="card shadow-sm border-danger">
+            <div class="card-body p-4">
+                <h1 class="h4 text-danger">Randevu #@Model.Id silinsin mi?</h1>
+                <p>Bu işlem geri alınamaz; randevuya ait muayene notu ve teşhis bilgileri de silinir.</p>
+                <dl class="row mb-3">
+                    <dt class="col-sm-4">Tarih</dt><dd class="col-sm-8">@Model.StartTime.ToString("dd.MM.yyyy HH:mm") - @Model.EndTime.ToString("HH:mm")</dd>
+                    <dt class="col-sm-4">Hasta</dt><dd class="col-sm-8">@Model.Pet?.Name — @Model.Pet?.Owner?.FullName</dd>
+                    <dt class="col-sm-4">Veteriner</dt><dd class="col-sm-8">@Model.Veterinarian?.FullName</dd>
+                    <dt class="col-sm-4">Hizmet</dt><dd class="col-sm-8">@Model.ServiceItem?.Name</dd>
+                    <dt class="col-sm-4">Durum</dt><dd class="col-sm-8"><partial name="_AppointmentStatusBadge" model="Model.Status" /></dd>
+                </dl>
+                @if (active)
+                {
+                    <div class="alert alert-warning small">
+                        Bu randevu henüz aktif. Hayvan sahibinin bilgilendirilmesi için silmek yerine
+                        gerekçe girerek <strong>iptal etmeniz</strong> önerilir; silinen randevu sahibin listesinden de kaybolur.
+                    </div>
+                }
+                @if (Model.Status == AppointmentStatus.Tamamlandi && Model.ExaminationNotes is not null)
+                {
+                    <div class="alert alert-warning small">Bu randevunun muayene kaydı var; silinirse hastanın muayene geçmişinden çıkar.</div>
+                }
+                <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="d-flex gap-2">
+                    <button type="submit" class="btn btn-danger">Evet, Kalıcı Olarak Sil</button>
+                    <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Vazgeç</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

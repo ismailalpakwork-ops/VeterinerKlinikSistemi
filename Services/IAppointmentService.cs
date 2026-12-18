@@ -60,6 +60,20 @@ public interface IAppointmentService
     /// <summary>Tamamlanmış randevuya muayene notu, teşhis ve tedavi özeti girer / günceller.</summary>
     Task<ServiceResult> SaveExaminationAsync(int id, ExaminationDto dto);
 
+    // ---------------------------------------------------------------- Admin paneli
+    // Listeleme ve detay için GetAppointmentsAsync / GetByIdAsync (Admin kapsamı: tümü), silme için
+    // DeleteAsync kullanılır. Aşağıdaki geçişler veteriner panelindeki kuralların aynısıdır, ancak
+    // herhangi bir hekimin randevusuna uygulanabilir; Admin değilse Forbidden döner.
+
+    /// <summary>Beklemede → Onaylandı (saati geçmemiş randevu).</summary>
+    Task<ServiceResult> AdminConfirmAsync(int id);
+
+    /// <summary>Beklemede / Onaylandı → İptal Edildi. Yönetici iptalinde gerekçe zorunludur.</summary>
+    Task<ServiceResult> AdminRejectAsync(int id, string? reason);
+
+    /// <summary>Onaylandı → Tamamlandı (randevu saati gelmiş olmalı).</summary>
+    Task<ServiceResult> AdminCompleteAsync(int id);
+
     // ---------------------------------------------------------------- Üye paneli (hayvan sahibi)
     // Bu metotlar rolden bağımsız olarak YALNIZCA giriş yapan kullanıcının kendi hayvanlarına ait
     // randevularla çalışır (Appointment.Pet.OwnerId == UserId). Admin veya veteriner olsa bile

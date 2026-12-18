@@ -1,0 +1,26 @@
+@model VaccineRecordFormViewModel
+@{
+    ViewData["Title"] = "Aşı Kaydını Düzenle";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-4">
+                <h1 class="h4 mb-3">Aşı Kaydını Düzenle</h1>
+                <form asp-action="Edit" asp-route-id="@Model.Record.Id" method="post">
+                    <partial name="_VaccineRecordForm" model="Model" />
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">Kaydet</button>
+                        <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+                        <a asp-action="Delete" asp-route-id="@Model.Record.Id" class="btn btn-outline-danger ms-auto">Sil</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

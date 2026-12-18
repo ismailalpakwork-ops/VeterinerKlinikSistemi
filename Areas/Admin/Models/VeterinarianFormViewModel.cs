@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using VeterinerKlinikSistemi.DTOs;
+using VeterinerKlinikSistemi.Models;
 using VeterinerKlinikSistemi.Models.Entities;
 
 namespace VeterinerKlinikSistemi.Areas.Admin.Models;
@@ -13,6 +14,13 @@ namespace VeterinerKlinikSistemi.Areas.Admin.Models;
 public class VeterinarianFormViewModel : IValidatableObject
 {
     public Veterinarian Veterinarian { get; set; } = new();
+
+    /// <summary>
+    /// İşaretlenen uzmanlık alanları. Kayıtta Veterinarian.Specialization alanına virgülle
+    /// birleştirilerek yazılır (veritabanı şeması değişmez).
+    /// </summary>
+    [Display(Name = "Uzmanlık Alanları")]
+    public List<string> SelectedSpecializations { get; set; } = [];
 
     [Display(Name = "Verebildiği Hizmetler")]
     public List<int> SelectedServiceIds { get; set; } = [];
@@ -40,6 +48,27 @@ public class VeterinarianFormViewModel : IValidatableObject
     /// <summary>Servise gönderilecek yeni hesap bilgisi (yeni hesap istenmediyse null).</summary>
     public NewVetAccountDto? ToNewAccount() =>
         CreateNewAccount ? new NewVetAccountDto(NewAccountEmail ?? string.Empty, NewAccountPassword ?? string.Empty) : null;
+
+    /// <summary>
+    /// Formdaki işaretli uzmanlıkları entity alanına aktarır ve seçimle ilgili hata mesajını döner
+    /// (yoksa null). Aynı uzunluk kuralı Service katmanında entity doğrulamasıyla da uygulanır.
+    /// </summary>
+    public string? ApplySpecializations()
+    {
+        Veterinarian.Specialization = Specializations.Join(SelectedSpecializations);
+        var length = Veterinarian.Specialization.Length;
+
+        if (length == 0)
+            return "En az bir uzmanlık alanı seçiniz.";
+
+        return length > Specializations.MaxStoredLength
+            ? $"Seçilen uzmanlık alanları toplam {Specializations.MaxStoredLength} karakteri aşıyor ({length}). Lütfen daha az alan seçiniz."
+            : null;
+    }
+
+    /// <summary>Düzenleme ekranı için kayıtlı metni işaretli kutulara çevirir.</summary>
+    public void LoadSpecializations() =>
+        SelectedSpecializations = Specializations.Split(Veterinarian.Specialization);
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {

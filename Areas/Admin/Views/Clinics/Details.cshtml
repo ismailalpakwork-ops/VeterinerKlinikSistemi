@@ -40,7 +40,7 @@
                 {
                     <li class="list-group-item d-flex justify-content-between">
                         <a asp-controller="Veterinarians" asp-action="Details" asp-route-id="@v.Id">@v.FullName</a>
-                        <span class="small text-muted">@v.Specialization</span>
+                        <span class="small text-end"><partial name="_SpecializationBadges" model="v.Specialization" /></span>
                     </li>
                 }
                 @if (Model.Veterinarians.Count == 0)

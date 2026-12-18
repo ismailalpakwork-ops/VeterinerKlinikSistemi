@@ -52,7 +52,7 @@
             <div class="card-body">
                 <dl class="row mb-0">
                     <dt class="col-sm-4">Veteriner</dt>
-                    <dd class="col-sm-8">@vet?.FullName <div class="small text-muted">@vet?.Specialization</div></dd>
+                    <dd class="col-sm-8">@vet?.FullName <div class="small mt-1"><partial name="_SpecializationBadges" model="vet?.Specialization" /></div></dd>
                     <dt class="col-sm-4">Klinik</dt>
                     <dd class="col-sm-8">@vet?.Clinic?.Name</dd>
                     <dt class="col-sm-4">Adres</dt>

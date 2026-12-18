@@ -40,6 +40,7 @@ else
                     <div class="card-footer bg-transparent d-flex gap-2 position-relative" style="z-index: 2">
                         <a asp-action="Edit" asp-route-id="@p.Id" class="btn btn-sm btn-outline-secondary">Düzenle</a>
                         <a asp-controller="Appointments" asp-action="Create" asp-route-petId="@p.Id" class="btn btn-sm btn-outline-primary">Randevu Al</a>
+                        <a asp-action="Delete" asp-route-id="@p.Id" class="btn btn-sm btn-outline-danger ms-auto">Sil</a>
                     </div>
                 </div>
             </div>

@@ -15,6 +15,7 @@
     </div>
     <div class="d-flex gap-2">
         <a asp-action="Edit" asp-route-id="@pet.Id" class="btn btn-outline-secondary">Düzenle</a>
+        <a asp-action="Delete" asp-route-id="@pet.Id" class="btn btn-outline-danger">Sil</a>
         <a asp-controller="Appointments" asp-action="Create" asp-route-petId="@pet.Id" class="btn btn-primary">📅 Randevu Al</a>
     </div>
 </div>

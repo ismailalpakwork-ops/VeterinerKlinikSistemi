@@ -504,9 +504,56 @@ public class AppointmentService : IAppointmentService
         return ServiceResult<VetDashboardDto>.Success(dto);
     }
 
-    public async Task<ServiceResult> ConfirmAsync(int id)
+    public async Task<ServiceResult> ConfirmAsync(int id) =>
+        await ConfirmCoreAsync(await LoadMyVetAppointmentForUpdateAsync(id));
+
+    public async Task<ServiceResult> RejectAsync(int id, string? reason)
     {
-        var load = await LoadMyVetAppointmentForUpdateAsync(id);
+        reason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
+        if (reason is { Length: > 300 })
+            return ServiceResult.Invalid("İptal gerekçesi en fazla 300 karakter olabilir.");
+
+        return await RejectCoreAsync(await LoadMyVetAppointmentForUpdateAsync(id), reason);
+    }
+
+    public async Task<ServiceResult> CompleteAsync(int id) =>
+        await CompleteCoreAsync(await LoadMyVetAppointmentForUpdateAsync(id));
+
+    // ---------------------------------------------------------------- Admin paneli
+
+    /// <summary>Admin tüm randevuları değiştirebilir; geçiş kuralları veteriner paneliyle aynıdır.</summary>
+    private async Task<ServiceResult<Appointment>> LoadForAdminUpdateAsync(int id)
+    {
+        if (!_currentUser.IsAdmin)
+            return ServiceResult<Appointment>.Forbidden("Bu işlem yalnızca yönetici içindir.");
+
+        var appointment = await _context.Appointments.FirstOrDefaultAsync(a => a.Id == id);
+        return appointment is null
+            ? ServiceResult<Appointment>.NotFound(AppointmentNotFound)
+            : ServiceResult<Appointment>.Success(appointment);
+    }
+
+    public async Task<ServiceResult> AdminConfirmAsync(int id) =>
+        await ConfirmCoreAsync(await LoadForAdminUpdateAsync(id));
+
+    public async Task<ServiceResult> AdminRejectAsync(int id, string? reason)
+    {
+        reason = reason?.Trim();
+        if (string.IsNullOrEmpty(reason) || reason.Length < 3)
+            return ServiceResult.Invalid("Yönetici iptalinde gerekçe zorunludur (en az 3 karakter).");
+        if (reason.Length > 300)
+            return ServiceResult.Invalid("İptal gerekçesi en fazla 300 karakter olabilir.");
+
+        return await RejectCoreAsync(await LoadForAdminUpdateAsync(id), reason);
+    }
+
+    public async Task<ServiceResult> AdminCompleteAsync(int id) =>
+        await CompleteCoreAsync(await LoadForAdminUpdateAsync(id));
+
+    // ---------------------------------------------------------------- Ortak durum geçişleri
+
+    private async Task<ServiceResult> ConfirmCoreAsync(ServiceResult<Appointment> load)
+    {
         if (!load.Succeeded)
             return load;
 
@@ -522,17 +569,12 @@ public class AppointmentService : IAppointmentService
         appointment.Status = AppointmentStatus.Onaylandi;
         await _context.SaveChangesAsync();
 
-        _logger.LogInformation("Randevu onaylandı: #{Id} Veteriner={VetId}", id, appointment.VeterinarianId);
+        _logger.LogInformation("Randevu onaylandı: #{Id} Veteriner={VetId}", appointment.Id, appointment.VeterinarianId);
         return ServiceResult.Success();
     }
 
-    public async Task<ServiceResult> RejectAsync(int id, string? reason)
+    private async Task<ServiceResult> RejectCoreAsync(ServiceResult<Appointment> load, string? reason)
     {
-        reason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
-        if (reason is { Length: > 300 })
-            return ServiceResult.Invalid("İptal gerekçesi en fazla 300 karakter olabilir.");
-
-        var load = await LoadMyVetAppointmentForUpdateAsync(id);
         if (!load.Succeeded)
             return load;
 
@@ -544,13 +586,13 @@ public class AppointmentService : IAppointmentService
         appointment.CancellationReason = reason;
         await _context.SaveChangesAsync();
 
-        _logger.LogInformation("Randevu veteriner tarafından iptal edildi: #{Id} Veteriner={VetId}", id, appointment.VeterinarianId);
+        _logger.LogInformation("Randevu iptal edildi/reddedildi: #{Id} Veteriner={VetId} Admin={IsAdmin}",
+            appointment.Id, appointment.VeterinarianId, _currentUser.IsAdmin);
         return ServiceResult.Success();
     }
 
-    public async Task<ServiceResult> CompleteAsync(int id)
+    private async Task<ServiceResult> CompleteCoreAsync(ServiceResult<Appointment> load)
     {
-        var load = await LoadMyVetAppointmentForUpdateAsync(id);
         if (!load.Succeeded)
             return load;
 

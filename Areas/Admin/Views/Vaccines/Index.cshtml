@@ -1,0 +1,12 @@
+@model VaccineRecordListViewModel
+@{
+    ViewData["Title"] = "Aşı Kayıtları";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
+    <h1 class="h3 mb-0">💉 Aşı Kayıtları</h1>
+    <a asp-action="Create" asp-route-petId="@Model.PetId" class="btn btn-primary">+ Yeni Aşı Kaydı</a>
+</div>
+<p class="text-muted small">Tüm hastaların aşı kayıtları. Kaydı girilen sonraki doz tarihleri üyelerin aşı takviminde görünür.</p>
+
+<partial name="_VaccineRecordList" model="Model" />
