@@ -111,6 +111,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
                 .HasForeignKey(a => a.ServiceItemId)
                 .OnDelete(DeleteBehavior.Restrict);
 
+            e.Property(a => a.Price).HasPrecision(10, 2);
+
             // Çakışma kontrolü sorguları (veteriner + zaman aralığı) için indeks.
             e.HasIndex(a => new { a.VeterinarianId, a.StartTime });
             e.ToTable(t => t.HasCheckConstraint("CK_Appointment_Time", "[EndTime] > [StartTime]"));

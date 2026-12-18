@@ -74,6 +74,9 @@ public interface IAppointmentService
     /// <summary>Onaylandı → Tamamlandı (randevu saati gelmiş olmalı).</summary>
     Task<ServiceResult> AdminCompleteAsync(int id);
 
+    /// <summary>Yönetici: bekleyen/onaylı ileri tarihli randevunun veterinerini, hizmetini, zamanını ve notunu değiştirir.</summary>
+    Task<ServiceResult> AdminUpdateAsync(int id, AppointmentUpdateDto dto);
+
     // ---------------------------------------------------------------- Üye paneli (hayvan sahibi)
     // Bu metotlar rolden bağımsız olarak YALNIZCA giriş yapan kullanıcının kendi hayvanlarına ait
     // randevularla çalışır (Appointment.Pet.OwnerId == UserId). Admin veya veteriner olsa bile

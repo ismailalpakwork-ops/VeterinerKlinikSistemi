@@ -279,6 +279,10 @@ namespace VeterinerKlinikSistemi.Data.Migrations
                     b.Property<int>("PetId")
                         .HasColumnType("int");
 
+                    b.Property<decimal>("Price")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
                     b.Property<int>("ServiceItemId")
                         .HasColumnType("int");
 
@@ -539,8 +543,8 @@ namespace VeterinerKlinikSistemi.Data.Migrations
 
                     b.Property<string>("Specialization")
                         .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
 
                     b.Property<string>("UserId")
                         .HasColumnType("nvarchar(450)");

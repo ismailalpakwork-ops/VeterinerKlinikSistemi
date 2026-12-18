@@ -13,6 +13,13 @@ namespace VeterinerKlinikSistemi.Controllers.Api;
 public abstract class ApiControllerBase : ControllerBase
 {
     /// <summary>
+    /// Yetki gerektiren uç noktalar hem tarayıcı oturumunu (Identity çerezi; Swagger arayüzü) hem de
+    /// /api/auth/token ile alınan Bearer token'ı (Postman, curl, MCP istemcileri) kabul eder.
+    /// Değerler IdentityConstants.ApplicationScheme ve IdentityConstants.BearerScheme ile aynıdır.
+    /// </summary>
+    public const string CookieOrBearer = "Identity.Application,Identity.Bearer";
+
+    /// <summary>
     /// Service katmanının başarısız sonucunu HTTP durum koduna çevirir:
     /// Validation → 400, NotFound → 404, Forbidden → 403, Conflict → 409.
     /// </summary>

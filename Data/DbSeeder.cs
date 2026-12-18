@@ -99,20 +99,20 @@ public static class DbSeeder
         {
             new()
             {
-                FullName = "Dr. Ayşe Yılmaz", Specialization = "Küçük Hayvan Dahiliyesi",
+                FullName = "Dr. Ayşe Yılmaz", Specialization = "Dahiliye, Aşılama, Dermatoloji",
                 Phone = "0532 111 22 33", Email = DemoVetEmail,
                 Availabilities = CreateAvailabilities(weekdays, new(9, 0), new(17, 0))
             },
             new()
             {
-                FullName = "Dr. Mehmet Demir", Specialization = "Cerrahi",
+                FullName = "Dr. Mehmet Demir", Specialization = "Cerrahi, Diş Hekimliği",
                 Phone = "0533 222 33 44", Email = "mehmet.demir@patiklinik.com",
                 Availabilities = CreateAvailabilities(
                     new[] { DayOfWeek.Monday, DayOfWeek.Wednesday, DayOfWeek.Friday }, new(10, 0), new(18, 0))
             },
             new()
             {
-                FullName = "Dr. Zeynep Kaya", Specialization = "Aşı ve Koruyucu Hekimlik",
+                FullName = "Dr. Zeynep Kaya", Specialization = "Genel Muayene, Aşılama",
                 Phone = "0534 333 44 55", Email = "zeynep.kaya@patiklinik.com",
                 Availabilities = CreateAvailabilities(
                     new[] { DayOfWeek.Tuesday, DayOfWeek.Thursday, DayOfWeek.Saturday }, new(9, 0), new(15, 0))

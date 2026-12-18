@@ -84,7 +84,7 @@ public class StatisticsService : IStatisticsService
             VaccineRecordCount = await _context.VaccineRecords.CountAsync(),
             CompletedRevenue = await appointments
                 .Where(a => a.Status == AppointmentStatus.Tamamlandi)
-                .SumAsync(a => (decimal?)a.ServiceItem!.Price) ?? 0m,
+                .SumAsync(a => (decimal?)a.Price) ?? 0m,
             AppointmentsByStatus = Enum.GetValues<AppointmentStatus>()
                 .Select(s => new CountItemDto(
                     s.GetDisplayName(),
@@ -96,5 +96,43 @@ public class StatisticsService : IStatisticsService
         };
 
         return ServiceResult<StatisticsDto>.Success(stats);
+    }
+
+    public async Task<ServiceResult<List<ServiceReportItemDto>>> GetServiceReportAsync(DateOnly? from = null, DateOnly? to = null)
+    {
+        if (!_currentUser.IsAdmin)
+            return ServiceResult<List<ServiceReportItemDto>>.Forbidden("Raporları yalnızca yönetici görüntüleyebilir.");
+
+        if (from is { } f && to is { } t && t < f)
+            return ServiceResult<List<ServiceReportItemDto>>.Invalid("Bitiş tarihi başlangıç tarihinden önce olamaz.");
+
+        var query = _context.Appointments.AsNoTracking();
+        if (from is { } start)
+        {
+            var fromTime = start.ToDateTime(TimeOnly.MinValue);
+            query = query.Where(a => a.StartTime >= fromTime);
+        }
+        if (to is { } end)
+        {
+            var toTime = end.AddDays(1).ToDateTime(TimeOnly.MinValue);
+            query = query.Where(a => a.StartTime < toTime);
+        }
+
+        // GROUP BY hizmet: sayım ve ciro SQL tarafında hesaplanır.
+        var report = await query
+            .GroupBy(a => new { a.ServiceItemId, a.ServiceItem!.Name })
+            .Select(g => new ServiceReportItemDto(
+                g.Key.ServiceItemId,
+                g.Key.Name,
+                g.Count(),
+                g.Count(a => a.Status == AppointmentStatus.Tamamlandi),
+                g.Count(a => a.Status == AppointmentStatus.IptalEdildi),
+                g.Where(a => a.Status == AppointmentStatus.Tamamlandi).Sum(a => (decimal?)a.Price) ?? 0m))
+            .ToListAsync();
+
+        return ServiceResult<List<ServiceReportItemDto>>.Success(report
+            .OrderByDescending(r => r.Revenue)
+            .ThenByDescending(r => r.AppointmentCount)
+            .ToList());
     }
 }

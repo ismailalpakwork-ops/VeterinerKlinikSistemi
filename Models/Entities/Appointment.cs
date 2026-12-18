@@ -43,6 +43,15 @@ public class Appointment : IValidatableObject
     [Display(Name = "Bitiş")]
     public DateTime EndTime { get; set; }
 
+    /// <summary>
+    /// Randevu oluşturulduğu andaki hizmet ücreti (₺). Hizmetin fiyatı sonradan değişse de
+    /// bu randevunun ücreti ve geçmiş ciro raporları değişmez.
+    /// </summary>
+    [Range(0, 1_000_000, ErrorMessage = "Ücret 0 ile 1.000.000 arasında olmalıdır.")]
+    [DataType(DataType.Currency)]
+    [Display(Name = "Ücret")]
+    public decimal Price { get; set; }
+
     [EnumDataType(typeof(AppointmentStatus), ErrorMessage = "Geçerli bir durum seçiniz.")]
     [Display(Name = "Durum")]
     public AppointmentStatus Status { get; set; } = AppointmentStatus.Beklemede;

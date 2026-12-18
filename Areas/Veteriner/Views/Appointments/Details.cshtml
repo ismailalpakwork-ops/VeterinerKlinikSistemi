@@ -22,7 +22,7 @@
             <div class="card-body">
                 <dl class="row mb-0">
                     <dt class="col-sm-4">Hizmet</dt>
-                    <dd class="col-sm-8">@Model.ServiceItem?.Name <span class="small text-muted">(@Model.ServiceItem?.DurationMinutes dk)</span></dd>
+                    <dd class="col-sm-8">@Model.ServiceItem?.Name <span class="small text-muted">(@((int)(Model.EndTime - Model.StartTime).TotalMinutes) dk · @Model.Price.ToString("N2") ₺)</span></dd>
                     <dt class="col-sm-4">Klinik</dt>
                     <dd class="col-sm-8">@Model.Veterinarian?.Clinic?.Name</dd>
                     <dt class="col-sm-4">Şikayet / Not</dt>

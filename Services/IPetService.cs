@@ -37,6 +37,12 @@ public interface IPetService
 
     Task<List<int>> GetMyPetIdsAsync();
 
+    /// <summary>
+    /// Kendi hayvanını adıyla bulur (büyük/küçük harf ve Türkçe karakter duyarsız). Aynı adla birden
+    /// fazla hayvan varsa Id ile seçilmesi istenir; başkasının hayvanı hiçbir zaman bulunmaz.
+    /// </summary>
+    Task<ServiceResult<Pet>> FindMyPetByNameAsync(string name);
+
     /// <summary>Sahip her zaman giriş yapan kullanıcıdır; istekteki OwnerId yok sayılır.</summary>
     Task<ServiceResult<Pet>> CreateMyPetAsync(Pet pet);
 

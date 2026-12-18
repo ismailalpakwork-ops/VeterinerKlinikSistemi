@@ -13,7 +13,7 @@ namespace VeterinerKlinikSistemi.Controllers.Api;
 /// </summary>
 [Route("api/appointments")]
 [Tags("Randevularım")]
-[Authorize]
+[Authorize(AuthenticationSchemes = CookieOrBearer)]
 public class AppointmentsApiController : ApiControllerBase
 {
     private readonly IAppointmentService _appointmentService;

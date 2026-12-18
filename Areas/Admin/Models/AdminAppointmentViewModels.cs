@@ -73,3 +73,16 @@ public class AdminAppointmentListViewModel
     public IEnumerable<SelectListItem> ClinicOptions { get; init; } = [];
     public IEnumerable<SelectListItem> VeterinarianOptions { get; init; } = [];
 }
+
+/// <summary>Admin randevu düzenleme formu: değiştirilemeyen bilgiler (hayvan, sahip) + düzenlenebilir alanlar.</summary>
+public class AdminAppointmentEditViewModel
+{
+    public int Id { get; set; }
+
+    public AppointmentUpdateDto Input { get; set; } = new();
+
+    // Yalnızca gösterim için (formdan geri okunmaz).
+    public Appointment? Current { get; set; }
+    public IEnumerable<SelectListItem> VeterinarianOptions { get; set; } = [];
+    public IEnumerable<SelectListItem> ServiceOptions { get; set; } = [];
+}

@@ -119,8 +119,9 @@ builder.Services.AddOpenApi(options =>
         document.Info.Title = "Veteriner Kliniği REST API";
         document.Info.Version = "v1";
         document.Info.Description =
-            "Klinik, hizmet ve veteriner listeleri, müsait veteriner araması, randevu ve istatistik uç noktaları. " +
-            "Yetki gerektiren uç noktalar için önce /Account/Login üzerinden giriş yapın (çerez ile kimlik doğrulama).";
+            "Klinik, hizmet ve veteriner listeleri, müsait veteriner araması, hayvanlarım ve aşı geçmişi, randevu, istatistik ve hizmet bazında ciro raporu uç noktaları. " +
+            "Yetki gerektiren uç noktalar iki yolla çağrılabilir: aynı tarayıcıda /Account/Login üzerinden giriş yaparak (çerez) " +
+            "veya POST /api/auth/token ile alınan belirteci 'Authorization: Bearer {accessToken}' başlığında göndererek.";
         return Task.CompletedTask;
     });
 });

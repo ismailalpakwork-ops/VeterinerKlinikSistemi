@@ -7,8 +7,8 @@ namespace VeterinerKlinikSistemi.Models;
 /// </summary>
 public static class Specializations
 {
-    /// <summary>Veritabanındaki Specialization sütununun uzunluğu (nvarchar(100)).</summary>
-    public const int MaxStoredLength = 100;
+    /// <summary>Veritabanındaki Specialization sütununun uzunluğu (nvarchar(300)); hazır alanların tamamı sığar.</summary>
+    public const int MaxStoredLength = 300;
 
     public const string Separator = ", ";
 

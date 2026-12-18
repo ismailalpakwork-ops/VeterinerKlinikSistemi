@@ -178,6 +178,27 @@ public class PetService : IPetService
             .OrderBy(p => p.Name)
             .ToListAsync();
 
+    public async Task<ServiceResult<Pet>> FindMyPetByNameAsync(string name)
+    {
+        name = name?.Trim() ?? string.Empty;
+        if (name.Length == 0)
+            return ServiceResult<Pet>.Invalid("Hayvan adı boş olamaz.");
+
+        // Kullanıcının hayvan sayısı az olduğu için karşılaştırma bellekte, Türkçe kültürle yapılır
+        // ("PAMUK", "pamuk" ve "Pamuk" aynı kabul edilir; "I/ı" ve "İ/i" doğru eşleşir).
+        var turkish = System.Globalization.CultureInfo.GetCultureInfo("tr-TR");
+        var matches = (await MyPets().AsNoTracking().ToListAsync())
+            .Where(p => string.Compare(p.Name.Trim(), name, turkish, System.Globalization.CompareOptions.IgnoreCase) == 0)
+            .ToList();
+
+        return matches.Count switch
+        {
+            0 => ServiceResult<Pet>.NotFound($"'{name}' adında bir hayvanınız bulunamadı."),
+            1 => ServiceResult<Pet>.Success(matches[0]),
+            _ => ServiceResult<Pet>.Invalid($"'{name}' adında birden fazla hayvanınız var; lütfen hayvan Id'si ile sorgulayın.")
+        };
+    }
+
     public async Task<ServiceResult<Pet>> GetMyPetByIdAsync(int id)
     {
         var pet = await MyPets()

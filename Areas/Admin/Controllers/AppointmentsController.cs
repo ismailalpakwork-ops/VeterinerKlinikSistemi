@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using VeterinerKlinikSistemi.Areas.Admin.Models;
+using VeterinerKlinikSistemi.DTOs;
+using VeterinerKlinikSistemi.Models.Entities;
 using VeterinerKlinikSistemi.Services;
 
 namespace VeterinerKlinikSistemi.Areas.Admin.Controllers;
@@ -14,15 +16,18 @@ public class AppointmentsController : AdminControllerBase
     private readonly IAppointmentService _appointmentService;
     private readonly IClinicService _clinicService;
     private readonly IVeterinarianService _veterinarianService;
+    private readonly IServiceItemService _serviceItemService;
 
     public AppointmentsController(
         IAppointmentService appointmentService,
         IClinicService clinicService,
-        IVeterinarianService veterinarianService)
+        IVeterinarianService veterinarianService,
+        IServiceItemService serviceItemService)
     {
         _appointmentService = appointmentService;
         _clinicService = clinicService;
         _veterinarianService = veterinarianService;
+        _serviceItemService = serviceItemService;
     }
 
     // GET /Admin/Appointments?Period=week&Status=0&ClinicId=1
@@ -47,6 +52,64 @@ public class AppointmentsController : AdminControllerBase
     {
         var result = await _appointmentService.GetByIdAsync(id);
         return result.Succeeded ? View(result.Data) : ToHttpFailure(result) ?? BadRequest();
+    }
+
+    // GET /Admin/Appointments/Edit/5
+    [HttpGet]
+    public async Task<IActionResult> Edit(int id)
+    {
+        var result = await _appointmentService.GetByIdAsync(id);
+        if (!result.Succeeded)
+            return ToHttpFailure(result) ?? BadRequest();
+
+        var appointment = result.Data!;
+        var model = new AdminAppointmentEditViewModel
+        {
+            Id = id,
+            Input = new AppointmentUpdateDto
+            {
+                VeterinarianId = appointment.VeterinarianId,
+                ServiceItemId = appointment.ServiceItemId,
+                StartTime = appointment.StartTime,
+                Notes = appointment.Notes
+            }
+        };
+        return await EditViewAsync(model, appointment);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Edit(int id, AdminAppointmentEditViewModel model)
+    {
+        if (ModelState.IsValid)
+        {
+            var result = await _appointmentService.AdminUpdateAsync(id, model.Input);
+            if (result.Succeeded)
+            {
+                Success("Randevu güncellendi. Veteriner veya saat değiştiyse randevu yeniden onay bekliyor.");
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
+            if (ToHttpFailure(result) is { } failure)
+                return failure;
+            AddErrors(result);
+        }
+
+        var current = await _appointmentService.GetByIdAsync(id);
+        if (!current.Succeeded)
+            return ToHttpFailure(current) ?? BadRequest();
+        model.Id = id;
+        return await EditViewAsync(model, current.Data!);
+    }
+
+    private async Task<IActionResult> EditViewAsync(AdminAppointmentEditViewModel model, Appointment current)
+    {
+        model.Current = current;
+        model.VeterinarianOptions = new SelectList(
+            await _veterinarianService.GetAllAsync(onlyActive: true), "Id", "FullName", model.Input.VeterinarianId);
+        model.ServiceOptions = (await _serviceItemService.GetAllAsync(onlyActive: true))
+            .Select(s => new SelectListItem(
+                $"{s.Name} ({s.DurationMinutes} dk · {s.Price:N2} ₺)", s.Id.ToString(), s.Id == model.Input.ServiceItemId));
+        return View(model);
     }
 
     [HttpPost]

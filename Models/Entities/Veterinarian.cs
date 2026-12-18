@@ -13,7 +13,7 @@ public class Veterinarian
     public string FullName { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Uzmanlık alanı zorunludur.")]
-    [StringLength(100, ErrorMessage = "Uzmanlık alanı en fazla 100 karakter olabilir.")]
+    [StringLength(Specializations.MaxStoredLength, ErrorMessage = "Uzmanlık alanları toplam en fazla 300 karakter olabilir.")]
     [Display(Name = "Uzmanlık")]
     public string Specialization { get; set; } = string.Empty;
 

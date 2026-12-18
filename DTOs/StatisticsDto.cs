@@ -40,3 +40,12 @@ public record StatisticsDto
 
 /// <summary>Gruplanmış sayım satırı (ör. "Kedi": 12).</summary>
 public record CountItemDto(string Name, int Count);
+
+/// <summary>Hizmet türüne göre randevu sayısı ve ciro raporu satırı.</summary>
+public record ServiceReportItemDto(
+    int ServiceItemId,
+    string ServiceName,
+    int AppointmentCount,
+    int CompletedCount,
+    int CancelledCount,
+    decimal Revenue);

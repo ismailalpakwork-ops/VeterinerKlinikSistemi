@@ -27,6 +27,10 @@
             <button type="submit" class="btn btn-sm btn-primary">Tamamla</button>
         </form>
     }
+    @if (Model.Status is AppointmentStatus.Beklemede or AppointmentStatus.Onaylandi && Model.StartTime > now)
+    {
+        <a asp-area="Admin" asp-controller="Appointments" asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
+    }
     <a asp-area="Admin" asp-controller="Appointments" asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-secondary" title="Kaydı kalıcı olarak sil">Sil</a>
 </div>
 

@@ -9,7 +9,7 @@ namespace VeterinerKlinikSistemi.Controllers.Api;
 /// <summary>Randevu ve hasta istatistikleri. Sistem geneli veri olduğu için yalnızca Admin.</summary>
 [Route("api/statistics")]
 [Tags("İstatistikler")]
-[Authorize(Roles = AppRoles.Admin)]
+[Authorize(Roles = AppRoles.Admin, AuthenticationSchemes = CookieOrBearer)]
 public class StatisticsApiController : ApiControllerBase
 {
     private readonly IStatisticsService _statisticsService;
@@ -24,6 +24,24 @@ public class StatisticsApiController : ApiControllerBase
     public async Task<ActionResult<StatisticsDto>> Get()
     {
         var result = await _statisticsService.GetSummaryAsync();
+        return result.Succeeded ? Ok(result.Data) : Failure(result);
+    }
+
+    /// <summary>
+    /// Hizmet türüne göre randevu sayısı ve ciro raporu (LINQ GroupBy). Ciro, tamamlanan randevuların
+    /// oluşturulduğu andaki ücretlerinin toplamıdır; sonuç ciroya göre azalan sıralanır.
+    /// </summary>
+    /// <param name="from">İsteğe bağlı başlangıç günü (yyyy-MM-dd), randevu tarihine göre.</param>
+    /// <param name="to">İsteğe bağlı bitiş günü (yyyy-MM-dd), bu gün dahil.</param>
+    [HttpGet("services")]
+    [ProducesResponseType<List<ServiceReportItemDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<ActionResult<List<ServiceReportItemDto>>> GetServiceReport(
+        [FromQuery] DateOnly? from, [FromQuery] DateOnly? to)
+    {
+        var result = await _statisticsService.GetServiceReportAsync(from, to);
         return result.Succeeded ? Ok(result.Data) : Failure(result);
     }
 }

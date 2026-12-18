@@ -37,7 +37,7 @@
                     <dt class="col-sm-4">Hayvan</dt>
                     <dd class="col-sm-8"><a asp-controller="Pets" asp-action="Details" asp-route-id="@Model.PetId">@Model.Pet?.Name</a> <span class="small text-muted">@Model.Pet?.Species</span></dd>
                     <dt class="col-sm-4">Hizmet</dt>
-                    <dd class="col-sm-8">@Model.ServiceItem?.Name <span class="small text-muted">(@Model.ServiceItem?.DurationMinutes dk · @Model.ServiceItem?.Price.ToString("N2") ₺)</span></dd>
+                    <dd class="col-sm-8">@Model.ServiceItem?.Name <span class="small text-muted">(@((int)(Model.EndTime - Model.StartTime).TotalMinutes) dk · @Model.Price.ToString("N2") ₺)</span></dd>
                     <dt class="col-sm-4">Şikayet / Not</dt>
                     <dd class="col-sm-8">@(Model.Notes ?? "—")</dd>
                     <dt class="col-sm-4">Oluşturulma</dt>

@@ -118,10 +118,11 @@ public class AppointmentService : IAppointmentService
     }
 
     /// <summary>Aynı hayvanın aynı anda iki farklı randevusu olmasını engeller.</summary>
-    private Task<bool> HasPetConflictAsync(int petId, DateTime start, DateTime end) =>
+    private Task<bool> HasPetConflictAsync(int petId, DateTime start, DateTime end, int? excludeAppointmentId = null) =>
         _context.Appointments.AnyAsync(a =>
             a.PetId == petId &&
             a.Status != AppointmentStatus.IptalEdildi &&
+            (excludeAppointmentId == null || a.Id != excludeAppointmentId) &&
             start < a.EndTime &&
             end > a.StartTime);
 
@@ -299,6 +300,7 @@ public class AppointmentService : IAppointmentService
             ServiceItemId = dto.ServiceItemId,
             StartTime = start,
             EndTime = end,
+            Price = lookup.Data.Service.Price,
             Status = AppointmentStatus.Beklemede,
             Notes = string.IsNullOrWhiteSpace(dto.Notes) ? null : dto.Notes.Trim()
         };
@@ -549,6 +551,76 @@ public class AppointmentService : IAppointmentService
 
     public async Task<ServiceResult> AdminCompleteAsync(int id) =>
         await CompleteCoreAsync(await LoadForAdminUpdateAsync(id));
+
+    /// <summary>
+    /// Yönetici randevuyu düzenler (veteriner, hizmet, zaman, not). Randevu oluşturmadaki kuralların
+    /// aynısı uygulanır: hekim hizmeti veriyor mu, çalışma saati içinde mi, çakışma var mı (randevunun
+    /// kendisi hariç). Veteriner veya zaman değişirse yeni saat hekimin onayına sunulmak üzere
+    /// randevu "Beklemede" durumuna alınır. Hizmet değişirse ücret yeni hizmetin ücreti olur.
+    /// </summary>
+    public async Task<ServiceResult> AdminUpdateAsync(int id, AppointmentUpdateDto dto)
+    {
+        var validation = EntityValidator.Validate(dto);
+        if (!validation.Succeeded)
+            return validation;
+
+        var load = await LoadForAdminUpdateAsync(id);
+        if (!load.Succeeded)
+            return load;
+
+        var appointment = load.Data!;
+        if (appointment.Status is not (AppointmentStatus.Beklemede or AppointmentStatus.Onaylandi))
+            return ServiceResult.Invalid("Yalnızca bekleyen veya onaylanmış randevular düzenlenebilir.");
+
+        if (appointment.StartTime <= DateTime.Now)
+            return ServiceResult.Invalid("Saati gelmiş veya geçmiş bir randevu düzenlenemez.");
+
+        var lookup = await LoadVetAndServiceAsync(dto.VeterinarianId, dto.ServiceItemId);
+        if (!lookup.Succeeded)
+            return lookup;
+
+        var raw = dto.StartTime!.Value;
+        var start = new DateTime(raw.Year, raw.Month, raw.Day, raw.Hour, raw.Minute, 0, DateTimeKind.Unspecified);
+        var end = start.AddMinutes(lookup.Data!.Service.DurationMinutes);
+
+        if (start <= DateTime.Now)
+            return ServiceResult.Invalid("Randevu geçmiş bir zamana taşınamaz.");
+
+        if (start.Date > DateTime.Today.AddDays(MaxDaysInAdvance))
+            return ServiceResult.Invalid($"En fazla {MaxDaysInAdvance} gün sonrasına randevu verilebilir.");
+
+        if (!await _veterinarianService.IsWithinWorkingHoursAsync(dto.VeterinarianId, start, end))
+            return ServiceResult.Invalid(
+                $"Seçilen saat ({start:dd.MM.yyyy HH:mm}-{end:HH:mm}) veterinerin çalışma saatleri dışında.");
+
+        await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+
+        if (await HasConflictAsync(dto.VeterinarianId, start, end, excludeAppointmentId: id))
+            return ServiceResult.Conflict(
+                $"Veterinerin {start:dd.MM.yyyy HH:mm}-{end:HH:mm} aralığında başka bir randevusu var. Lütfen başka bir saat seçiniz.");
+
+        if (await HasPetConflictAsync(appointment.PetId, start, end, excludeAppointmentId: id))
+            return ServiceResult.Conflict("Bu hayvanın aynı saat aralığında başka bir randevusu var.");
+
+        var rescheduled = appointment.VeterinarianId != dto.VeterinarianId || appointment.StartTime != start;
+        if (appointment.ServiceItemId != dto.ServiceItemId)
+            appointment.Price = lookup.Data.Service.Price;
+
+        appointment.VeterinarianId = dto.VeterinarianId;
+        appointment.ServiceItemId = dto.ServiceItemId;
+        appointment.StartTime = start;
+        appointment.EndTime = end;
+        appointment.Notes = string.IsNullOrWhiteSpace(dto.Notes) ? null : dto.Notes.Trim();
+        if (rescheduled)
+            appointment.Status = AppointmentStatus.Beklemede;
+
+        await _context.SaveChangesAsync();
+        await transaction.CommitAsync();
+
+        _logger.LogInformation("Randevu yönetici tarafından düzenlendi: #{Id} Veteriner={VetId} {Start:g}-{End:t}",
+            id, appointment.VeterinarianId, start, end);
+        return ServiceResult.Success();
+    }
 
     // ---------------------------------------------------------------- Ortak durum geçişleri
 
